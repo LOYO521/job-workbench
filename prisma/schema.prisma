@@ -174,3 +174,74 @@ model TrashSnapshot {
   deletedAt DateTime @default(now())
   @@index([deletedAt])
 }
+
+model QuestionBankItem {
+  id        String   @id @default(cuid())
+  question  String
+  answer    String   @default("")
+  category  String   @default("general")
+  tags      String   @default("")
+  source    String   @default("manual")
+  starred   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([category])
+  @@index([updatedAt])
+}
+
+model SocialJob {
+  id          String    @id @default(cuid())
+  company     String
+  /// 用工性质：自研 / 外包 / 甲方 / 外企
+  nature      String    @default("自研")
+  /// 外包时的甲方单位
+  client      String    @default("")
+  title       String
+  /// 岗位 JD 摘要
+  jd          String    @default("")
+  /// 投递状态
+  status      String    @default("待投递")
+  appliedAt   DateTime?
+  interviewAt DateTime?
+  /// 薪资范围，保留原始写法（20K-30K）
+  salary      String    @default("")
+  contact     String    @default("")
+  contactInfo String    @default("")
+  /// 渠道来源：BOSS/猎聘/内推/官网...
+  channel     String    @default("")
+  notes       String    @default("")
+  /// 匹配度 0-100，null 表示未评
+  matchScore  Int?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status])
+  @@index([nature])
+  @@index([updatedAt])
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  name        String
+  /// 所属公司
+  company     String   @default("")
+  summary     String   @default("")
+  /// 我的角色：负责 / 参与 / 主导（按简历口径谨慎使用）
+  role        String   @default("负责")
+  /// 起止时间，文本（2025.10-2026.12）
+  period      String   @default("")
+  /// 技术栈标签，逗号分隔
+  techStack   String   @default("")
+  description String   @default("")
+  highlights  String   @default("")
+  metrics     String   @default("")
+  keywords    String   @default("")
+  link        String   @default("")
+  sourceDoc   String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([updatedAt])
+}
+

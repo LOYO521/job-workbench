@@ -246,6 +246,7 @@ export function PipelineView({
       <PipelineEditDialog
         application={editingApplication}
         job={editingJob}
+        versions={versions}
         open={Boolean(editingApplication && editingJob)}
         onOpenChange={(open) => {
           if (!open) setEditingApplicationId(null);
@@ -873,6 +874,7 @@ function PipelineApplicationCard({
 function PipelineEditDialog({
   application,
   job,
+  versions,
   open,
   onOpenChange,
   onSubmit,
@@ -880,6 +882,7 @@ function PipelineEditDialog({
 }: {
   application?: ApplicationView;
   job?: JobView;
+  versions: ResumeVersionView[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
@@ -892,6 +895,7 @@ function PipelineEditDialog({
       key={job.id}
       application={application}
       job={job}
+      versions={versions}
       onOpenChange={onOpenChange}
       onSubmit={onSubmit}
       onDelete={onDelete}
@@ -902,12 +906,14 @@ function PipelineEditDialog({
 function PipelineEditDialogContent({
   application,
   job,
+  versions,
   onOpenChange,
   onSubmit,
   onDelete,
 }: {
   application: ApplicationView;
   job: JobView;
+  versions: ResumeVersionView[];
   onOpenChange: (open: boolean) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
   onDelete: () => void;
@@ -988,6 +994,20 @@ function PipelineEditDialogContent({
             </FormField>
             <FormField label={t("fields.nextFollowUp")} optional>
               <Input name="nextFollowUpAt" type="date" defaultValue={application.nextFollowUpAt ?? ""} />
+            </FormField>
+            <FormField label={t("fields.resume")} optional>
+              <select
+                name="resumeVersionId"
+                defaultValue={application.resumeVersionId ?? ""}
+                className="h-10 w-full rounded-lg border border-line bg-surface-low px-3 text-sm outline-none focus:border-primary"
+              >
+                <option value="">{t("card.unbound")}</option>
+                {versions.map((version) => (
+                  <option key={version.id} value={version.id}>
+                    {version.name}
+                  </option>
+                ))}
+              </select>
             </FormField>
           </div>
 

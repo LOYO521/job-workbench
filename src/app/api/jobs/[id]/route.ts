@@ -20,6 +20,7 @@ const updateJobSchema = z.object({
   stageDate: dateInputSchema.nullable().optional(),
   nextFollowUpAt: dateInputSchema.nullable().optional(),
   notes: z.string().optional(),
+  resumeVersionId: z.string().trim().min(1).nullable().optional(),
 });
 
 export async function PATCH(request: Request, context: RouteContext<"/api/jobs/[id]">) {
@@ -46,6 +47,7 @@ export async function PATCH(request: Request, context: RouteContext<"/api/jobs/[
     stageDate: input.stageDate,
     nextFollowUpAt: input.nextFollowUpAt,
     notes: input.notes,
+    resumeVersionId: input.resumeVersionId,
   });
 
   return Response.json(result);

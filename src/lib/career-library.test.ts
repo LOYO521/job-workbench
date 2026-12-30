@@ -109,6 +109,9 @@ function makeData(): InitialData {
     ],
     interviewPreparations: [makePreparation("prep-1", "interview-draft-job", "独角兽科技", "增长产品经理")],
     interviews: [makeInterview("session-1", "interview-draft-job", "独角兽科技", "增长产品经理")],
+    questionBankItems: [],
+    socialJobs: [],
+    projects: [],
     settings: null,
   };
 }

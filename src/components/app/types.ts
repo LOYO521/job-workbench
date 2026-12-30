@@ -42,7 +42,60 @@ export type ResumeVersionView = {
   updatedAt: string;
 };
 
+export type QuestionBankItemView = {
+  id: string;
+  question: string;
+  answer: string;
+  category: string;
+  tags: string;
+  source: string;
+  starred: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type SocialJobView = {
+  id: string;
+  company: string;
+  nature: string;
+  client: string;
+  title: string;
+  jd: string;
+  status: string;
+  appliedAt: string | null;
+  interviewAt: string | null;
+  salary: string;
+  contact: string;
+  contactInfo: string;
+  channel: string;
+  notes: string;
+  matchScore: number | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ProjectView = {
+  id: string;
+  name: string;
+  company: string;
+  summary: string;
+  role: string;
+  period: string;
+  techStack: string;
+  description: string;
+  highlights: string;
+  metrics: string;
+  keywords: string;
+  link: string;
+  sourceDoc: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type InitialData = {
+  questionBankItems: QuestionBankItemView[];
+  socialJobs: SocialJobView[];
+  projects: ProjectView[];
   versions: ResumeVersionView[];
   jobs: JobView[];
   applications: ApplicationView[];

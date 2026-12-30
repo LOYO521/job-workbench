@@ -311,7 +311,7 @@ export async function getAppData(transaction?: Prisma.TransactionClient) {
   if (!transaction) await ensureSeedData();
   const db = transaction ?? prisma;
 
-  const [versions, jobs, applications, interviews, interviewPreparations, settings] =
+  const [versions, jobs, applications, interviews, interviewPreparations, questionBankItems, socialJobs, projects, settings] =
     await Promise.all([
       db.resumeVersion.findMany({ orderBy: { updatedAt: "desc" } }),
       db.job.findMany({ orderBy: { createdAt: "desc" } }),
@@ -324,6 +324,9 @@ export async function getAppData(transaction?: Prisma.TransactionClient) {
         orderBy: { createdAt: "desc" },
         include: { job: true, resumeVersion: true },
       }),
+      db.questionBankItem.findMany({ orderBy: { updatedAt: "desc" } }),
+      db.socialJob.findMany({ orderBy: { updatedAt: "desc" } }),
+      db.project.findMany({ orderBy: { updatedAt: "desc" } }),
       db.settings.findUnique({ where: { id: "singleton" } }),
     ]);
   return {
@@ -365,6 +368,53 @@ export async function getAppData(transaction?: Prisma.TransactionClient) {
     })),
     interviews: interviews.map(toInterviewSessionRecord),
     interviewPreparations: interviewPreparations.map(toInterviewPreparationRecord),
+    questionBankItems: questionBankItems.map((item) => ({
+      id: item.id,
+      question: item.question,
+      answer: item.answer,
+      category: item.category,
+      tags: item.tags,
+      source: item.source,
+      starred: item.starred,
+      createdAt: item.createdAt.toISOString(),
+      updatedAt: item.updatedAt.toISOString(),
+    })),
+    socialJobs: socialJobs.map((item) => ({
+      id: item.id,
+      company: item.company,
+      nature: item.nature,
+      client: item.client,
+      title: item.title,
+      jd: item.jd,
+      status: item.status,
+      appliedAt: item.appliedAt ? item.appliedAt.toISOString() : null,
+      interviewAt: item.interviewAt ? item.interviewAt.toISOString() : null,
+      salary: item.salary,
+      contact: item.contact,
+      contactInfo: item.contactInfo,
+      channel: item.channel,
+      notes: item.notes,
+      matchScore: item.matchScore,
+      createdAt: item.createdAt.toISOString(),
+      updatedAt: item.updatedAt.toISOString(),
+    })),
+    projects: projects.map((item) => ({
+      id: item.id,
+      name: item.name,
+      company: item.company,
+      summary: item.summary,
+      role: item.role,
+      period: item.period,
+      techStack: item.techStack,
+      description: item.description,
+      highlights: item.highlights,
+      metrics: item.metrics,
+      keywords: item.keywords,
+      link: item.link,
+      sourceDoc: item.sourceDoc,
+      createdAt: item.createdAt.toISOString(),
+      updatedAt: item.updatedAt.toISOString(),
+    })),
     settings: settings
       ? {
           ai: redactAiSettings({
@@ -769,6 +819,7 @@ export async function updateJobWithApplication(input: {
   nextFollowUpAt?: string | null;
   notes?: string;
   interviewRound?: InterviewRound;
+  resumeVersionId?: string | null;
 }) {
   const existingApplication = await prisma.application.findUnique({
     where: { id: input.applicationId },
@@ -806,6 +857,7 @@ export async function updateJobWithApplication(input: {
         nextFollowUpAt: input.nextFollowUpAt ? new Date(input.nextFollowUpAt) : input.nextFollowUpAt,
         notes: input.notes,
         interviewRound,
+        ...(input.resumeVersionId === undefined ? {} : { resumeVersionId: input.resumeVersionId }),
       },
     }),
   ]);

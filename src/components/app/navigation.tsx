@@ -1,10 +1,11 @@
 import {
-  Building2,
   ClipboardList,
   FileText,
   FolderArchive,
+  FolderKanban,
   LayoutDashboard,
   Mic,
+  LibraryBig,
   Settings,
   Target,
   Trash2,
@@ -17,10 +18,11 @@ export type NavItem = { key: NavKey; labelKey: NavKey; icon: LucideIcon };
 
 export const navItems: NavItem[] = [
   { key: "dashboard", labelKey: "dashboard", icon: LayoutDashboard },
-  { key: "campus", labelKey: "campus", icon: Building2 },
   { key: "resume", labelKey: "resume", icon: FileText },
   { key: "match", labelKey: "match", icon: Target },
   { key: "interview", labelKey: "interview", icon: Mic },
+  { key: "qbank", labelKey: "qbank", icon: LibraryBig },
+  { key: "projects", labelKey: "projects", icon: FolderKanban },
   { key: "library", labelKey: "library", icon: FolderArchive },
   { key: "pipeline", labelKey: "pipeline", icon: ClipboardList },
   { key: "settings", labelKey: "settings", icon: Settings },

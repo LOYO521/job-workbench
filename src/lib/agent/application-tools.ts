@@ -96,7 +96,9 @@ export async function searchApplicationContext(input: z.input<typeof pipelineSea
         city: job.city,
         source: job.source,
         deadline: job.deadline,
-        ...(search.jobId ? { jd: job.jd } : { jdExcerpt: job.jd.slice(0, 1_200) }),
+        // Keep the excerpt short: pipeline searches return up to 20 records and the
+        // whole page must fit in one agent turn's token budget.
+        ...(search.jobId ? { jd: job.jd } : { jdExcerpt: job.jd.slice(0, 400) }),
         analysis: job.analysis,
         updatedAt: job.updatedAt,
       },

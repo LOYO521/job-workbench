@@ -42,6 +42,9 @@ import {
 } from "@/components/match/match-view";
 import { AppPageHeader } from "@/components/app/app-page-header";
 import { TrashView } from "@/components/app/trash-view";
+import { QuestionBankView } from "@/components/qbank/question-bank-view";
+import { SocialJobView } from "@/components/social-jobs/social-job-view";
+import { ProjectView } from "@/components/projects/project-view";
 import { AppSidebar } from "@/components/app/app-sidebar";
 import { AppTopbar } from "@/components/app/app-topbar";
 import { FirstUseTour } from "@/components/app/first-use-tour";
@@ -161,6 +164,9 @@ export function CareerKitApp({
   const [versions, setVersions] = useState(initialData.versions);
   const [interviewSessions, setInterviewSessions] = useState(initialData.interviews);
   const [interviewPreparations, setInterviewPreparations] = useState(initialData.interviewPreparations);
+  const [questionBankItems, setQuestionBankItems] = useState(initialData.questionBankItems);
+  const [socialJobs, setSocialJobs] = useState(initialData.socialJobs);
+  const [projects, setProjects] = useState(initialData.projects);
   const [appSettings, setAppSettings] = useState(initialData.settings);
   const [aiSettings, setAiSettings] = useState<RedactedAiSettings | null>(initialData.settings?.ai ?? null);
   const [toast, setToast] = useState("");
@@ -450,6 +456,9 @@ export function CareerKitApp({
     setVersions(nextData.versions);
     setInterviewSessions(nextData.interviews);
     setInterviewPreparations(nextData.interviewPreparations);
+    setQuestionBankItems(nextData.questionBankItems);
+    setSocialJobs(nextData.socialJobs);
+    setProjects(nextData.projects);
     setAppSettings(nextData.settings);
     setAiSettings(nextData.settings?.ai ?? null);
     setResumeEditorVersionId(undefined);
@@ -505,7 +514,13 @@ export function CareerKitApp({
         ? t("pages.pipelineSubtitle")
         : active === "interview"
           ? t("pages.interviewSubtitle")
-          : t("pages.defaultSubtitle");
+          : active === "qbank"
+            ? t("pages.qbankSubtitle")
+            : active === "socialjobs"
+              ? t("pages.socialjobsSubtitle")
+              : active === "projects"
+                ? t("pages.projectsSubtitle")
+                : t("pages.defaultSubtitle");
 
   async function saveResume(contentOverride?: ResumeContent, target: ResumeSaveTarget = { kind: "new" }, name?: string) {
     const nextContent = contentOverride ?? resume;
@@ -895,6 +910,7 @@ export function CareerKitApp({
             stageDate: String(formData.get("stageDate") ?? "") || null,
             nextFollowUpAt: String(formData.get("nextFollowUpAt") ?? "") || null,
             notes: String(formData.get("notes") ?? "").trim(),
+            resumeVersionId: String(formData.get("resumeVersionId") ?? "") || null,
           },
           "PATCH",
         )) as { job: JobView; application: ApplicationView };
@@ -1190,6 +1206,27 @@ export function CareerKitApp({
               aiMessage={aiReadinessMessage(aiSettings)}
               resumeImportAiReady={isResumeImportAiReady(aiSettings)}
               onOpenSettings={() => navigateTo("settings")}
+              onStatus={setToast}
+            />
+          )}
+          {active === "qbank" && (
+            <QuestionBankView
+              items={questionBankItems}
+              onItemsChange={setQuestionBankItems}
+              onStatus={setToast}
+            />
+          )}
+          {active === "socialjobs" && (
+            <SocialJobView
+              items={socialJobs}
+              onItemsChange={setSocialJobs}
+              onStatus={setToast}
+            />
+          )}
+          {active === "projects" && (
+            <ProjectView
+              items={projects}
+              onItemsChange={setProjects}
               onStatus={setToast}
             />
           )}

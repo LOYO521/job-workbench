@@ -1,4 +1,4 @@
-export type NavKey = "dashboard" | "campus" | "resume" | "match" | "pipeline" | "interview" | "library" | "settings" | "trash";
+export type NavKey = "dashboard" | "campus" | "resume" | "match" | "pipeline" | "interview" | "qbank" | "socialjobs" | "projects" | "library" | "settings" | "trash";
 
 const NAV_PATHS: Record<NavKey, string> = {
   dashboard: "/dashboard",
@@ -7,6 +7,9 @@ const NAV_PATHS: Record<NavKey, string> = {
   match: "/match",
   pipeline: "/pipeline",
   interview: "/interview",
+  qbank: "/qbank",
+  socialjobs: "/socialjobs",
+  projects: "/projects",
   library: "/library",
   settings: "/settings",
   trash: "/trash",

@@ -2,14 +2,18 @@ import { isDeepStrictEqual } from "node:util";
 import { isToolUIPart, pruneMessages, type ModelMessage, type UIMessage } from "ai";
 
 // History budget; system instructions, tool schemas and model output are separate.
-export const AGENT_CONTEXT_TOKEN_BUDGET = 12_000;
+// 2026-12-30: raised from 12_000 because a single "summarize my submitted jobs" turn
+// pulls 8 pipeline records × (jdExcerpt + notes + analysis) and blew past 12k.
+export const AGENT_CONTEXT_TOKEN_BUDGET = 24_000;
 
 export class AgentContextError extends Error {
   constructor() {
-    super("当前任务的必要上下文过长，请缩短 JD、简历或分批处理；已有记录仍保留，请先核对执行结果再继续。");
+    super(
+      "当前任务的必要上下文过长，请缩短 JD、简历或分批处理；已有记录仍保留，请先核对执行结果再继续。"
+      + "建议：改问「只看前 3 条已投递岗位的技术要求」，或先点开某张投递卡片再单独提问。",
+    );
   }
 }
-
 export function mergeLatestMessage(messages: UIMessage[], incoming: UIMessage) {
   const index = messages.findIndex((message) => message.id === incoming.id);
   if (incoming.role === "assistant" && index === -1) {
