@@ -385,6 +385,7 @@ services:
 
 ```text
 .github/workflows/      GitHub Actions workflow，包括 GHCR 镜像发布
+docs/                   项目说明文档，含架构、数据模型、模块与 API 说明
 Dockerfile              生产容器镜像定义
 docker-compose.yml      本地 Docker 启动与 SQLite 持久化卷配置
 prisma/                 Prisma schema 与本地 SQLite 运行数据
@@ -400,6 +401,8 @@ public/brand/           品牌标识和封面资产
 public/images/          README 功能 GIF 和截图
 third-party/            第三方许可证说明
 ```
+
+架构分层、数据模型、功能模块、API 路由、AI 与 Agent 设计、构建部署和测试约定等开发者文档见 [docs/PROJECT.md](docs/PROJECT.md)。
 
 ## 致谢
 
