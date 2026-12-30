@@ -14,7 +14,7 @@ describe("clearSampleData", () => {
   const originalDatabaseUrl = process.env.DATABASE_URL;
 
   beforeAll(async () => {
-    directory = mkdtempSync(join(tmpdir(), "lujie-clear-sample-"));
+    directory = mkdtempSync(join(tmpdir(), "zhitu-clear-sample-"));
     const databasePath = join(directory, "test.db");
     writeFileSync(databasePath, "");
     process.env.DATABASE_URL = `file:${databasePath.replaceAll("\\", "/")}`;

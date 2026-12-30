@@ -42,7 +42,7 @@ const jiangHeResume: ResumeContent = {
     template: "academic",
     themeConfig: {
       primaryColor: "#111827",
-      accentColor: "#315f92",
+      accentColor: "#15a56f",
       fontFamily: "Inter",
       fontSize: "medium",
       logoSize: "medium",

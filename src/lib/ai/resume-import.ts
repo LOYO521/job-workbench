@@ -176,7 +176,7 @@ async function deleteQwenFile(fileId: string, settings: EffectiveAiSettings) {
 
 function buildResumeImportPrompt(fileName: string) {
   return [
-    `请解析文件「${fileName}」，把它转换成录阶 ResumeContent JSON。`,
+    `请解析文件「${fileName}」，把它转换成职途 ResumeContent JSON。`,
     "重要：这是“导入并还原简历”，不是“优化简历”。请保留用户原句、原有小标题和原顺序；不要把项目符号、列表编号、装饰线、页眉页脚、页码等版式元素当作正文。",
     "",
     "字段要求：",

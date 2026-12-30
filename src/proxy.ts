@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 // The browser/Docker app has no desktop session. Only the bundled sidecar enables this boundary.
 export function proxy(request: NextRequest) {
-  const token = process.env.LUJIE_DESKTOP_SESSION;
+  const token = process.env.ZHITU_DESKTOP_SESSION;
   const crossSite = request.headers.get("sec-fetch-site") === "cross-site";
   if (!token) {
     if (crossSite && request.nextUrl.pathname.startsWith("/api/") &&
@@ -23,14 +23,14 @@ export function proxy(request: NextRequest) {
   if (request.nextUrl.pathname === "/_desktop/session" &&
       request.nextUrl.searchParams.get("token") === token && request.method === "GET") {
     const response = NextResponse.redirect(new URL("/dashboard", origin));
-    response.cookies.set("lujie-desktop-session", token, { httpOnly: true, sameSite: "strict", path: "/" });
+    response.cookies.set("zhitu-desktop-session", token, { httpOnly: true, sameSite: "strict", path: "/" });
     response.headers.set("Cache-Control", "no-store");
     response.headers.set("Referrer-Policy", "no-referrer");
     return response;
   }
 
-  if (request.cookies.get("lujie-desktop-session")?.value !== token) {
-    return new NextResponse("Open LuJie CareerKit from its desktop window.", {
+  if (request.cookies.get("zhitu-desktop-session")?.value !== token) {
+    return new NextResponse("Open Zhitu CareerKit from its desktop window.", {
       status: 401, headers: { "Cache-Control": "no-store" },
     });
   }

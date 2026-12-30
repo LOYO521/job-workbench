@@ -1,6 +1,6 @@
 {
   "app": {
-    "brandName": "LuJie",
+    "brandName": "Zhitu",
     "language": {
       "label": "Language",
       "zh-CN": "中文",
@@ -114,7 +114,7 @@
       "notifications": "Follow-up reminders",
       "guide": "Getting started",
       "profile": "Local account",
-      "desktopUpdate": "LuJie CareerKit Desktop {version} is available",
+      "desktopUpdate": "Zhitu CareerKit Desktop {version} is available",
       "viewDesktopUpdate": "View release",
       "dismissDesktopUpdate": "Dismiss update reminder"
     },
@@ -160,9 +160,9 @@
       "pipelineSubtitle": "Track sources, stages, interview rounds, and follow-up dates so every application stays manageable from submission to offer.",
       "interviewSubtitle": "Generate mock questions from the selected resume and target role, practice answer by answer, and receive structured review notes.",
       "defaultSubtitle": "A career workspace from resume to offer",
-      "qbankSubtitle": "Manage interview questions: categories, search, star, bulk paste import.",
+      "qbankSubtitle": "Organize interview questions by topic groups (Docker, Kubernetes, Linux, MySQL, Redis…): sidebar filtering, search, editing, starring, and file import.",
       "socialjobsSubtitle": "Track social-hire roles: company type, client, status, interview dates, salary and contacts.",
-      "projectsSubtitle": "Summarize project material: tech stack tags, role, highlights and key metrics."
+      "projectsSubtitle": "Summarize project material: tech stack tags, role, highlights and key metrics, with project attachments (documents / images / archives) you can preview and download."
     },
     "dashboard": {
       "metrics": {
@@ -365,7 +365,7 @@
     "resumePickerDescription": "Choose the base resume · {count} total",
     "form": {
       "title": "Paste target JD",
-      "description": "Paste the complete company name, full role title, responsibilities, requirements, and nice-to-haves. LuJie will extract priorities from the selected resume and generate a matched version.",
+      "description": "Paste the complete company name, full role title, responsibilities, requirements, and nice-to-haves. Zhitu will extract priorities from the selected resume and generate a matched version.",
       "jdLabel": "Company / Role / Description / Requirements / Nice-to-haves *",
       "jdPlaceholder": "Paste the complete JD, including the company name, full role title, responsibilities, requirements, nice-to-haves, and business context...",
       "settingsTitle": "Optimization settings",
@@ -436,7 +436,7 @@
     "setup": {
       "resumePickerDescription": "Choose the resume for this round · {count} total",
       "title": "Paste target JD",
-      "description": "Paste the complete company name, full role title, responsibilities, requirements, and skills. LuJie will generate an interview prep guide or mock questions from the selected resume.",
+      "description": "Paste the complete company name, full role title, responsibilities, requirements, and skills. Zhitu will generate an interview prep guide or mock questions from the selected resume.",
       "jdLabel": "Company / Role / Description / Requirements / Nice-to-haves *",
       "jdPlaceholder": "Paste the complete JD, including the company name, full role title, responsibilities, requirements, nice-to-haves, and business context...",
       "settingsTitle": "Interview settings",
@@ -1242,8 +1242,8 @@
     "celebrationAnnouncement": "Your job-search journey starts now. Here’s to landing an offer you truly want!",
     "steps": {
       "welcome": {
-        "title": "New to LuJie?\nStart with the tutorial",
-        "description": "LuJie guides you from a base resume through job matching, interview preparation, and application tracking to receiving an offer."
+        "title": "New to Zhitu?\nStart with the tutorial",
+        "description": "Zhitu guides you from a base resume through job matching, interview preparation, and application tracking to receiving an offer."
       },
       "dashboard": {
         "title": "The dashboard is your job-search overview",
@@ -1254,8 +1254,8 @@
         "description": "Choose a provider in Settings, enter your API key, save it, and test the connection. Your key is encrypted on this device and is never written into the project code."
       },
       "agent": {
-        "title": "Tell the LuJie Agent what you want to do",
-        "description": "Open LuJie Agent from the lower-right corner to search jobs, applications, and privacy-filtered resumes, then select parameters and confirm resumes, tailored versions, interview guides, mock interviews, template changes, or application-card updates. It remains experimental and never deletes career data."
+        "title": "Tell the Zhitu Agent what you want to do",
+        "description": "Open Zhitu Agent from the lower-right corner to search jobs, applications, and privacy-filtered resumes, then select parameters and confirm resumes, tailored versions, interview guides, mock interviews, template changes, or application-card updates. It remains experimental and never deletes career data."
       },
       "resume": {
         "title": "Prepare a base resume",
@@ -1267,7 +1267,7 @@
       },
       "match": {
         "title": "Tailor it to a specific JD",
-        "description": "Choose a resume and paste the full job description. LuJie creates a tailored version, preserves the before-and-after content, and starts a job archive."
+        "description": "Choose a resume and paste the full job description. Zhitu creates a tailored version, preserves the before-and-after content, and starts a job archive."
       },
       "interview": {
         "title": "Prepare for the same role",
@@ -1588,10 +1588,10 @@
     "questionNumber": "Question {number}"
   },
   "agent": {
-    "title": "LuJie Agent",
-    "panelLabel": "LuJie Agent conversation panel",
-    "open": "Open LuJie Agent",
-    "close": "Close LuJie Agent",
+    "title": "Zhitu Agent",
+    "panelLabel": "Zhitu Agent conversation panel",
+    "open": "Open Zhitu Agent",
+    "close": "Close Zhitu Agent",
     "maximize": "Open full screen",
     "restore": "Exit full screen",
     "petHint": "Where shall we start today?",
@@ -1607,11 +1607,11 @@
     "approvalHint": "You will review every business-data write before it runs",
     "setup": {
       "title": "Configure an AI service first",
-      "description": "The Agent uses LuJie's existing provider and model settings. It does not require a separate Agent key.",
+      "description": "The Agent uses Zhitu's existing provider and model settings. It does not require a separate Agent key.",
       "action": "Open settings"
     },
     "welcome": {
-      "title": "I can help with the career information saved in LuJie",
+      "title": "I can help with the career information saved in Zhitu",
       "description": "Find campus opportunities by your criteria and read recruitment details. Search resumes and saved jobs, then select parameters and confirm career-material generation or application-card updates.",
       "prompt1": "Find software development campus opportunities in Hangzhou for 2027 graduates",
       "prompt2": "I applied to a role today. Help me record it.",
@@ -1757,6 +1757,13 @@
     "searchPlaceholder": "Search question / answer / tags",
     "starredOnly": "Starred only",
     "bulkImport": "Bulk import",
+    "uploadFile": "Upload file",
+    "uploading": "Parsing…",
+    "uploaded": "Recognized {count} question(s)",
+    "uploadNote": "Recognized {count} question(s) from \"{fileName}\". Review and click \"Import\". ",
+    "uploadSourceAi": "Structured by the model. ",
+    "uploadSourceLocal": "Extracted with local rules. ",
+    "uploadFailed": "Failed to parse the question bank file.",
     "addQuestion": "Add question",
     "allCategories": "All",
     "questionPlaceholder": "Question",
@@ -1767,9 +1774,9 @@
     "save": "Save",
     "cancel": "Cancel",
     "import": "Import",
-    "bulkHint": "Separate questions with a blank line. First line is the question, rest is the answer. Optional lines: Category: xxx / Tags: xxx / Source: xxx",
+    "bulkHint": "Separate questions with a blank line. First line is the question, rest is the answer. Optional lines: Category: xxx / Tags: xxx / Source: xxx. You can also click 'Upload file' to extract questions from PDF / Word / TXT / MD / JSON.",
     "bulkPlaceholder": "1. What namespaces does Docker use?\nKey points: pid, net, ipc, mnt, uts, user, cgroup\nCategory: docker\nTags: isolation,basics",
-    "empty": "No questions yet. Use 'Add question' or 'Bulk import' to start.",
+    "empty": "No questions yet. Use 'Add question', 'Bulk import', or 'Upload file' to start.",
     "noAnswer": "(No answer yet — expand to fill in)",
     "loadFailed": "Failed to load question bank",
     "questionRequired": "Question cannot be empty",
@@ -1780,6 +1787,15 @@
     "deleted": "Deleted",
     "delete": "Delete",
     "toggleStar": "Star",
-    "deleteConfirm": "Delete this question?"
+    "deleteConfirm": "Delete this question?",
+    "categories": "Categories",
+    "categoryGroupCustom": "Custom categories",
+    "categoryCustomOption": "Custom category…",
+    "categoryCustomPlaceholder": "Custom category, e.g. monitoring",
+    "editQuestion": "Edit question",
+    "edit": "Edit",
+    "updated": "Updated",
+    "emptyCategory": "No questions in this category yet. Click \"Add question\" to create one.",
+    "emptySearch": "No matching questions. Try another keyword or category."
   }
 }

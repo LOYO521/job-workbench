@@ -2,8 +2,8 @@ FROM node:22-bookworm-slim AS builder
 
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV DATABASE_URL=file:/tmp/lujie-build.db
-ENV LUJIE_SETTINGS_SECRET=build-time-placeholder
+ENV DATABASE_URL=file:/tmp/zhitu-build.db
+ENV ZHITU_SETTINGS_SECRET=build-time-placeholder
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates openssl \

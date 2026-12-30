@@ -50,14 +50,14 @@ dev-server*.log
 *.sqlite3-journal
 *.sqlite3-shm
 *.sqlite3-wal
-.lujie/
+.zhitu/
 .backup/
 .backups/
 backups/
 exports/
 output/
 /outputs/
-/lujie-ppt/
+/zhitu-ppt/
 /data/campus/*
 !/data/campus/current.json
 /tmp/
@@ -90,3 +90,7 @@ PRODUCT.md
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# project attachment uploads (local runtime data)
+/prisma/uploads/
+/uploads/

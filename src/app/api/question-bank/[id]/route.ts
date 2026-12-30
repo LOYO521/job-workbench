@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { prisma } from "@/lib/db";
+import { normalizeQuestionCategory } from "@/lib/question-categories";
 
 const patchSchema = z.object({
   question: z.string().trim().min(1).optional(),
@@ -24,7 +25,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     return Response.json({ error: "请求参数无效。" }, { status: 400 });
   }
   try {
-    const item = await prisma.questionBankItem.update({ where: { id }, data: parsed.data });
+    const { category, ...rest } = parsed.data;
+    const data = {
+      ...rest,
+      ...(category !== undefined ? { category: normalizeQuestionCategory(category, "general") } : {}),
+    };
+    const item = await prisma.questionBankItem.update({ where: { id }, data });
     return Response.json({ item });
   } catch {
     return Response.json({ error: "题目不存在。" }, { status: 404 });

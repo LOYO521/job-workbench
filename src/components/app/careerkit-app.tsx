@@ -78,8 +78,10 @@ import { installSaveCloseGuard } from "@/lib/save-close-guard";
 import { useResumeStore } from "@/stores/resume-store";
 
 type ResumeMode = "library" | "editor";
-const AGENT_ASSISTANT_VISIBILITY_KEY = "lujie-careerkit:agent-assistant-visible:v1";
-const AGENT_ASSISTANT_VISIBILITY_EVENT = "lujie-careerkit:agent-assistant-visibility-change";
+const AGENT_ASSISTANT_VISIBILITY_KEY = "zhitu-careerkit:agent-assistant-visible:v1";
+// 旧品牌前缀的历史键，仅用于升级后保留老用户已保存的显隐偏好。
+const LEGACY_AGENT_ASSISTANT_VISIBILITY_KEY = "lujie-careerkit:agent-assistant-visible:v1";
+const AGENT_ASSISTANT_VISIBILITY_EVENT = "zhitu-careerkit:agent-assistant-visibility-change";
 let agentAssistantVisibilityFallback = true;
 
 function subscribeAgentAssistantVisibility(onStoreChange: () => void) {
@@ -93,7 +95,8 @@ function subscribeAgentAssistantVisibility(onStoreChange: () => void) {
 
 function readAgentAssistantVisibility() {
   try {
-    const stored = window.localStorage.getItem(AGENT_ASSISTANT_VISIBILITY_KEY);
+    const stored = window.localStorage.getItem(AGENT_ASSISTANT_VISIBILITY_KEY)
+      ?? window.localStorage.getItem(LEGACY_AGENT_ASSISTANT_VISIBILITY_KEY);
     return stored === null ? agentAssistantVisibilityFallback : stored !== "false";
   } catch {
     return agentAssistantVisibilityFallback;

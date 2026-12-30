@@ -275,10 +275,10 @@ function ResumeMiniPreview({ template }: { template: string }) {
         <div className={cn("mt-2 h-1.5 w-10 rounded-full", isModern ? "bg-white/50" : "bg-zinc-300")} />
       </div>
       <div className="space-y-2 px-3 py-3">
-        <div className="h-1.5 w-14 rounded-full bg-[#315f92]" />
+        <div className="h-1.5 w-14 rounded-full bg-[#15a56f]" />
         <div className="h-1 w-16 rounded-full bg-zinc-200" />
         <div className="h-1 w-12 rounded-full bg-zinc-200" />
-        <div className="mt-3 h-1.5 w-10 rounded-full bg-[#315f92]" />
+        <div className="mt-3 h-1.5 w-10 rounded-full bg-[#15a56f]" />
         <div className="h-1 w-16 rounded-full bg-zinc-200" />
         <div className="h-1 w-11 rounded-full bg-zinc-200" />
       </div>

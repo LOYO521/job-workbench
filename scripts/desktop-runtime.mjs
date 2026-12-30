@@ -47,7 +47,7 @@ export async function prepareDatabaseMigration(directory, databaseUrl, migration
       ? await db.$queryRawUnsafe("SELECT migration_name, finished_at IS NOT NULL AS finished FROM _prisma_migrations WHERE rolled_back_at IS NULL") : [];
     const applied = new Set(history.filter((row) => row.finished).map((row) => row.migration_name));
     if ([...applied].some((name) => !available.includes(name))) {
-      throw new Error("This database belongs to a newer version. Install the newer LuJie version; do not downgrade.");
+      throw new Error("This database belongs to a newer version. Install the newer Zhitu version; do not downgrade.");
     }
     if (history.every((row) => row.finished) && available.every((name) => applied.has(name))) {
       return { required: false, backup: null };
@@ -73,11 +73,11 @@ async function main() {
   process.stdin.resume();
 
   const started = performance.now();
-  const directory = process.env.LUJIE_DESKTOP_DATA_DIR;
+  const directory = process.env.ZHITU_DESKTOP_DATA_DIR;
   const { databaseUrl, key } = prepareDataDirectory(directory);
   process.env.DATABASE_URL = databaseUrl;
-  process.env.LUJIE_SETTINGS_SECRET = key;
-  process.env.LUJIE_DESKTOP_SESSION = randomBytes(32).toString("hex");
+  process.env.ZHITU_SETTINGS_SECRET = key;
+  process.env.ZHITU_DESKTOP_SESSION = randomBytes(32).toString("hex");
   process.env.HOSTNAME = "127.0.0.1";
   const backend = path.dirname(fileURLToPath(import.meta.url));
   configurePrismaEngines(backend);
@@ -100,17 +100,17 @@ async function main() {
   while (Date.now() < deadline) {
     try {
       const response = await fetch(`${origin}/_desktop/health`, {
-        headers: { cookie: `lujie-desktop-session=${process.env.LUJIE_DESKTOP_SESSION}` },
+        headers: { cookie: `zhitu-desktop-session=${process.env.ZHITU_DESKTOP_SESSION}` },
         signal: AbortSignal.timeout(1500),
       });
       if (response.ok && (await response.json()).ready === true) {
-        console.log("LUJIE_TIMING " + JSON.stringify({
+        console.log("ZHITU_TIMING " + JSON.stringify({
           databaseCheck: Math.round(checked - started),
           migration: Math.round(databaseReady - checked),
           localServer: Math.round(performance.now() - databaseReady),
         }));
         // Private parent/child pipe; the native host never writes this line to logs.
-        process.stdout.write(`LUJIE_READY ${origin}/_desktop/session?token=${process.env.LUJIE_DESKTOP_SESSION}\n`);
+        process.stdout.write(`ZHITU_READY ${origin}/_desktop/session?token=${process.env.ZHITU_DESKTOP_SESSION}\n`);
         return;
       }
     } catch { /* The HTTP server may still be starting. */ }

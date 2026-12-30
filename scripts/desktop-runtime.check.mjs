@@ -24,7 +24,7 @@ test("desktop targets reject foreign native dependencies and unsupported archite
 });
 
 test("runtime rejects a mismatched package or missing native engines before starting the server", async () => {
-  const directory = mkdtempSync(path.join(os.tmpdir(), "lujie-engines-"));
+  const directory = mkdtempSync(path.join(os.tmpdir(), "zhitu-engines-"));
   const previous = { query: process.env.PRISMA_QUERY_ENGINE_LIBRARY, schema: process.env.PRISMA_SCHEMA_ENGINE_BINARY };
   try {
     const manifest = path.join(directory, "desktop-build.json");
@@ -49,7 +49,7 @@ test("runtime rejects a mismatched package or missing native engines before star
 });
 
 test("desktop data and encryption key survive restart in a Unicode path", () => {
-  const directory = mkdtempSync(path.join(os.tmpdir(), "lujie-桌面测试-"));
+  const directory = mkdtempSync(path.join(os.tmpdir(), "zhitu-桌面测试-"));
   try {
     const first = prepareDataDirectory(directory);
     writeFileSync(path.join(directory, "careerkit.db"), "synthetic test database");
@@ -68,7 +68,7 @@ test("desktop data and encryption key survive restart in a Unicode path", () => 
 });
 
 test("migration backups preserve committed WAL data and its key, and newer schemas cannot be downgraded", async () => {
-  const directory = mkdtempSync(path.join(os.tmpdir(), "lujie-升级'测试-"));
+  const directory = mkdtempSync(path.join(os.tmpdir(), "zhitu-升级'测试-"));
   const { databaseUrl } = prepareDataDirectory(directory);
   const migrations = path.join(directory, "migrations");
   mkdirSync(path.join(migrations, "001"), { recursive: true });
@@ -102,7 +102,7 @@ test("migration backups preserve committed WAL data and its key, and newer schem
 });
 
 test("Unix profiles preserve literal backslashes and reject ambiguous question marks", { skip: process.platform === "win32" }, async () => {
-  const root = mkdtempSync(path.join(os.tmpdir(), "lujie-path-"));
+  const root = mkdtempSync(path.join(os.tmpdir(), "zhitu-path-"));
   const directory = path.join(root, "with\\backslash");
   const { databaseUrl } = prepareDataDirectory(directory);
   const db = new PrismaClient({ datasources: { db: { url: databaseUrl } } });

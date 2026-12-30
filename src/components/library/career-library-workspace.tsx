@@ -41,7 +41,7 @@ const libraryCategoryIcons = {
   interview: MessagesSquare,
 } as const;
 
-const libraryChartColors = ["#7F9CBF", "#9CB69C", "#C3B1D0"];
+const libraryChartColors = ["#15a56f", "#3cbd8b", "#a6e3c7"];
 
 export function CareerLibraryWorkspace({
   data,
@@ -613,7 +613,7 @@ function JobOverview({
                     <Cell key={item.key} fill={`url(#library-composition-${item.key})`} />
                   ))}
                 </Pie>
-                <RechartsTooltip contentStyle={{ borderRadius: 8, border: "1px solid #E5DDD0", fontSize: 12 }} />
+                <RechartsTooltip contentStyle={{ borderRadius: 8, border: "1px solid #d1efe0", fontSize: 12 }} />
               </PieChart>
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 grid place-content-center text-center">

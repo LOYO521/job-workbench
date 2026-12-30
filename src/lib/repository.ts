@@ -326,7 +326,22 @@ export async function getAppData(transaction?: Prisma.TransactionClient) {
       }),
       db.questionBankItem.findMany({ orderBy: { updatedAt: "desc" } }),
       db.socialJob.findMany({ orderBy: { updatedAt: "desc" } }),
-      db.project.findMany({ orderBy: { updatedAt: "desc" } }),
+      db.project.findMany({
+        orderBy: { updatedAt: "desc" },
+        include: {
+          attachments: {
+            orderBy: { createdAt: "asc" },
+            select: {
+              id: true,
+              projectId: true,
+              fileName: true,
+              mimeType: true,
+              size: true,
+              createdAt: true,
+            },
+          },
+        },
+      }),
       db.settings.findUnique({ where: { id: "singleton" } }),
     ]);
   return {
@@ -412,6 +427,14 @@ export async function getAppData(transaction?: Prisma.TransactionClient) {
       keywords: item.keywords,
       link: item.link,
       sourceDoc: item.sourceDoc,
+      attachments: item.attachments.map((attachment) => ({
+        id: attachment.id,
+        projectId: attachment.projectId,
+        fileName: attachment.fileName,
+        mimeType: attachment.mimeType,
+        size: attachment.size,
+        createdAt: attachment.createdAt.toISOString(),
+      })),
       createdAt: item.createdAt.toISOString(),
       updatedAt: item.updatedAt.toISOString(),
     })),

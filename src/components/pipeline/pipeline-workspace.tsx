@@ -92,7 +92,7 @@ const pipelineStageOptions = pipelineStatuses.flatMap((status) => {
   ];
 });
 
-const pipelineChartColors = ["#7F9CBF", "#9CB69C", "#C3B1D0", "#D4A8A8", "#C4A484", "#AF6F3B"];
+const pipelineChartColors = ["#15a56f", "#3cbd8b", "#70cfa8", "#a6e3c7", "#c9f0dd", "#e2f8ee"];
 
 const emptyFilters = { query: "", company: "", status: "", source: "", days: 0, followUp: "" };
 
@@ -469,19 +469,19 @@ function PipelineOverview({ overview }: { overview: ReturnType<typeof buildPipel
                     );
                   })}
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5DDD0" />
-                <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 13, fill: "#4A3F35" }} />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#d1efe0" />
+                <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 13, fill: "#406355" }} />
                 <YAxis
                   allowDecimals={false}
                   domain={[0, (dataMax: number) => Math.max(4, dataMax)]}
                   tickCount={5}
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fontSize: 13, fill: "#4A3F35" }}
+                  tick={{ fontSize: 13, fill: "#406355" }}
                 />
                 <RechartsTooltip
-                  cursor={{ fill: "rgba(156, 182, 156, 0.12)" }}
-                  contentStyle={{ borderRadius: 8, border: "1px solid #E5DDD0", fontSize: 12 }}
+                  cursor={{ fill: "rgba(112, 207, 168, 0.14)" }}
+                  contentStyle={{ borderRadius: 8, border: "1px solid #d1efe0", fontSize: 12 }}
                 />
                 <Bar dataKey="count" radius={[8, 8, 0, 0]} name={t("overview.jobCount")}>
                   {overview.statusCounts.map((entry) => (
@@ -541,7 +541,7 @@ function PipelineOverview({ overview }: { overview: ReturnType<typeof buildPipel
                     })}
                   </Pie>
                   <RechartsTooltip
-                    contentStyle={{ borderRadius: 8, border: "1px solid #E5DDD0", fontSize: 12 }}
+                    contentStyle={{ borderRadius: 8, border: "1px solid #d1efe0", fontSize: 12 }}
                   />
                 </PieChart>
               </ResponsiveContainer>

@@ -1,8 +1,8 @@
 [package]
-name = "lujie-careerkit-desktop"
+name = "zhitu-careerkit-desktop"
 version = "0.5.0"
-description = "LuJie CareerKit desktop preview"
-authors = ["LuJie CareerKit contributors"]
+description = "Zhitu CareerKit desktop preview"
+authors = ["Zhitu CareerKit contributors"]
 edition = "2021"
 license = "Apache-2.0"
 repository = "https://github.com/Chozzc/Lujie-Careerkit"

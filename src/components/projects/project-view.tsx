@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, LoaderCircle, Plus, Search, Trash2, Upload } from "lucide-react";
+import { ChevronDown, ChevronUp, LoaderCircle, Paperclip, Plus, Search, Trash2, Upload, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -10,7 +10,18 @@ import {
   PROJECT_UPLOAD_ACCEPT,
   type ProjectImportFields,
 } from "@/lib/project-upload";
-import type { ProjectView } from "@/components/app/types";
+import {
+  formatAttachmentSize,
+  getProjectAttachmentPreviewKind,
+  isAllowedProjectAttachment,
+  PROJECT_ATTACHMENT_ACCEPT,
+  PROJECT_ATTACHMENT_ALLOWED_HINT,
+  PROJECT_ATTACHMENT_MAX_BYTES,
+  PROJECT_ATTACHMENT_MAX_COUNT,
+  projectAttachmentUrl,
+  sanitizeAttachmentFileName,
+} from "@/lib/project-attachments";
+import type { ProjectAttachmentView, ProjectView } from "@/components/app/types";
 
 type Props = {
   items: ProjectView[];
@@ -36,12 +47,34 @@ const EMPTY_DRAFT: Draft = {
 };
 
 const ROLES = ["负责", "参与", "主导"];
+const MAX_ATTACHMENT_MB = PROJECT_ATTACHMENT_MAX_BYTES / (1024 * 1024);
 
 function splitTech(stack: string) {
   return stack
     .split(/[,，、]/)
     .map((s) => s.trim())
     .filter(Boolean);
+}
+
+function fileKey(file: File) {
+  return `${file.name}:${file.size}:${file.lastModified}`;
+}
+
+function draftFromItem(item: ProjectView): Draft {
+  return {
+    name: item.name,
+    company: item.company,
+    summary: item.summary,
+    role: item.role,
+    period: item.period,
+    techStack: item.techStack,
+    description: item.description,
+    highlights: item.highlights,
+    metrics: item.metrics,
+    keywords: item.keywords,
+    link: item.link,
+    sourceDoc: item.sourceDoc,
+  };
 }
 
 export function ProjectView({ items, onItemsChange, onStatus }: Props) {
@@ -51,12 +84,17 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const attachmentInputRef = useRef<HTMLInputElement>(null);
   const uploadScopeRef = useRef<"new" | "draft">("new");
   const [uploading, setUploading] = useState(false);
   const [uploadNote, setUploadNote] = useState("");
+
+  const editingItem = editingId ? items.find((item) => item.id === editingId) ?? null : null;
+  const editingAttachments = editingItem?.attachments ?? [];
 
   const techCounts = useMemo(() => {
     const map = new Map<string, number>();
@@ -76,6 +114,7 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
       const haystack = [
         item.name, item.company, item.summary, item.role, item.period, item.techStack,
         item.description, item.highlights, item.metrics, item.keywords,
+        ...(item.attachments ?? []).map((attachment) => attachment.fileName),
       ].join(" ").toLowerCase();
       return haystack.includes(q);
     });
@@ -111,6 +150,79 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
     fileInputRef.current?.click();
   }
 
+  function appendPendingFiles(current: File[], incoming: FileList | File[]) {
+    const errors: string[] = [];
+    const seen = new Set(current.map(fileKey));
+    const next = [...current];
+    for (const file of Array.from(incoming)) {
+      const key = fileKey(file);
+      if (seen.has(key)) continue;
+      const fileName = sanitizeAttachmentFileName(file.name);
+      if (!isAllowedProjectAttachment(fileName)) {
+        errors.push(`「${fileName}」格式不支持，仅支持 ${PROJECT_ATTACHMENT_ALLOWED_HINT}。`);
+        continue;
+      }
+      if (file.size === 0) {
+        errors.push(`「${fileName}」是空文件，无法上传。`);
+        continue;
+      }
+      if (file.size > PROJECT_ATTACHMENT_MAX_BYTES) {
+        errors.push(`「${fileName}」超过 ${MAX_ATTACHMENT_MB} MB 限制。`);
+        continue;
+      }
+      if (editingAttachments.length + next.length >= PROJECT_ATTACHMENT_MAX_COUNT) {
+        errors.push(`每个项目最多 ${PROJECT_ATTACHMENT_MAX_COUNT} 个附件。`);
+        break;
+      }
+      seen.add(key);
+      next.push(file);
+    }
+    return { next, errors };
+  }
+
+  function addPendingFiles(fileList: FileList | File[]) {
+    const { next, errors } = appendPendingFiles(pendingFiles, fileList);
+    setPendingFiles(next);
+    if (errors.length) setError(errors.join(" "));
+  }
+
+  function removePendingFile(index: number) {
+    setPendingFiles((current) => current.filter((_, i) => i !== index));
+  }
+
+  function queueSourceFile(file: File) {
+    setPendingFiles((current) => {
+      const key = fileKey(file);
+      if (current.some((item) => fileKey(item) === key)) return current;
+      if (editingAttachments.length + current.length >= PROJECT_ATTACHMENT_MAX_COUNT) return current;
+      return [...current, file];
+    });
+  }
+
+  async function uploadPendingAttachments(projectId: string) {
+    const failedFiles: File[] = [];
+    const messages: string[] = [];
+    for (const file of pendingFiles) {
+      const formData = new FormData();
+      formData.set("file", file);
+      try {
+        const response = await fetch(
+          `/api/projects/${encodeURIComponent(projectId)}/attachments`,
+          { method: "POST", body: formData },
+        );
+        if (!response.ok) {
+          const data = (await response.json().catch(() => null)) as { error?: string } | null;
+          failedFiles.push(file);
+          messages.push(`${file.name}（${data?.error || "上传失败"}）`);
+        }
+      } catch {
+        failedFiles.push(file);
+        messages.push(`${file.name}（上传失败）`);
+      }
+    }
+    return { failedFiles, messages };
+  }
+
   async function handleUploadFile(file: File | null) {
     if (fileInputRef.current) fileInputRef.current.value = "";
     if (!file) return;
@@ -124,13 +236,14 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
         setEditingId(null);
         setCreating(true);
       }
+      queueSourceFile(file);
       const sourceLabel = uploaded.source === "ai"
         ? "已由模型归纳，"
         : uploaded.source === "local-json"
           ? "已按 JSON 字段识别，"
           : "已按本地文本提取，";
       setUploadNote(
-        `已从「${file.name}」${sourceLabel}请核对后保存。${uploaded.message ? ` ${uploaded.message}` : ""}`,
+        `已从「${file.name}」${sourceLabel}请核对后保存；原文件会作为附件随项目一起保存。${uploaded.message ? ` ${uploaded.message}` : ""}`,
       );
       onStatus?.("已解析文件，请核对后保存");
     } catch (err) {
@@ -154,11 +267,23 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
         body: JSON.stringify(payloadFromDraft(draft)),
       });
       if (!response.ok) throw new Error("保存失败");
+      const created = (await response.json()) as { item: ProjectView };
+      const projectId = created.item.id;
+      const { failedFiles, messages } = await uploadPendingAttachments(projectId);
       await refreshItems();
+      if (failedFiles.length) {
+        setDraft(draftFromItem(created.item));
+        setCreating(false);
+        setEditingId(projectId);
+        setPendingFiles(failedFiles);
+        setError(`项目已保存，但部分附件上传失败：${messages.join("；")}`);
+        return;
+      }
       setDraft(EMPTY_DRAFT);
+      setPendingFiles([]);
       setCreating(false);
       setUploadNote("");
-      onStatus?.("已保存");
+      onStatus?.(pendingFiles.length ? `已保存并上传 ${pendingFiles.length} 个附件` : "已保存");
     } catch (err) {
       setError(err instanceof Error ? err.message : "保存失败");
     } finally {
@@ -167,6 +292,10 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
   }
 
   async function updateItem(id: string) {
+    if (!draft.name.trim()) {
+      setError("项目名称不能为空");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -176,10 +305,18 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
         body: JSON.stringify(payloadFromDraft(draft)),
       });
       if (!response.ok) throw new Error("保存失败");
+      const { failedFiles, messages } = await uploadPendingAttachments(id);
       await refreshItems();
+      if (failedFiles.length) {
+        setPendingFiles(failedFiles);
+        setError(`项目已更新，但部分附件上传失败：${messages.join("；")}`);
+        return;
+      }
       setEditingId(null);
+      setPendingFiles([]);
+      setDraft(EMPTY_DRAFT);
       setUploadNote("");
-      onStatus?.("已更新");
+      onStatus?.(pendingFiles.length ? `已更新并上传 ${pendingFiles.length} 个附件` : "已更新");
     } catch (err) {
       setError(err instanceof Error ? err.message : "保存失败");
     } finally {
@@ -188,15 +325,43 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
   }
 
   async function removeItem(item: ProjectView) {
-    if (!window.confirm(`确认删除项目「${item.name}」？`)) return;
+    const attachmentCount = item.attachments?.length ?? 0;
+    const confirmText = attachmentCount
+      ? `确认删除项目「${item.name}」及其 ${attachmentCount} 个附件？删除后不可恢复。`
+      : `确认删除项目「${item.name}」？`;
+    if (!window.confirm(confirmText)) return;
     setBusy(true);
     try {
       const response = await fetch(`/api/projects/${item.id}`, { method: "DELETE" });
       if (!response.ok) throw new Error("删除失败");
       await refreshItems();
+      if (editingId === item.id) {
+        setEditingId(null);
+        setPendingFiles([]);
+        setDraft(EMPTY_DRAFT);
+      }
       onStatus?.("已删除");
     } catch (err) {
       setError(err instanceof Error ? err.message : "删除失败");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeAttachment(projectId: string, attachment: ProjectAttachmentView) {
+    if (!window.confirm(`确认删除附件「${attachment.fileName}」？`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(
+        `/api/projects/${encodeURIComponent(projectId)}/attachments/${encodeURIComponent(attachment.id)}`,
+        { method: "DELETE" },
+      );
+      if (!response.ok) throw new Error("删除附件失败");
+      await refreshItems();
+      onStatus?.("附件已删除");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "删除附件失败");
     } finally {
       setBusy(false);
     }
@@ -206,20 +371,17 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
     setEditingId(item.id);
     setCreating(false);
     setUploadNote("");
-    setDraft({
-      name: item.name,
-      company: item.company,
-      summary: item.summary,
-      role: item.role,
-      period: item.period,
-      techStack: item.techStack,
-      description: item.description,
-      highlights: item.highlights,
-      metrics: item.metrics,
-      keywords: item.keywords,
-      link: item.link,
-      sourceDoc: item.sourceDoc,
-    });
+    setError("");
+    setPendingFiles([]);
+    setDraft(draftFromItem(item));
+  }
+
+  function closeForm() {
+    setCreating(false);
+    setEditingId(null);
+    setDraft(EMPTY_DRAFT);
+    setPendingFiles([]);
+    setUploadNote("");
   }
 
   const draftForm = (
@@ -318,24 +480,82 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
         placeholder="资料来源（文件名/出处）"
         className="h-9 w-full rounded-md border border-line bg-background px-2 text-sm outline-none focus:border-primary"
       />
+      <div className="rounded-md border border-dashed border-line p-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5 text-xs font-medium">
+            <Paperclip className="size-3.5" />
+            附件（{editingAttachments.length + pendingFiles.length}）
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] text-muted-foreground">
+              支持 {PROJECT_ATTACHMENT_ALLOWED_HINT}，单个 ≤ {MAX_ATTACHMENT_MB} MB，最多 {PROJECT_ATTACHMENT_MAX_COUNT} 个
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={
+                busy ||
+                editingAttachments.length + pendingFiles.length >= PROJECT_ATTACHMENT_MAX_COUNT
+              }
+              onClick={() => attachmentInputRef.current?.click()}
+            >
+              <Paperclip className="size-3.5" />
+              添加附件
+            </Button>
+          </div>
+        </div>
+        {editingAttachments.length || pendingFiles.length ? (
+          <ul className="mt-2 space-y-1">
+            {editingAttachments.map((attachment) => (
+              <li key={attachment.id} className="flex items-center gap-2 rounded bg-background/60 px-2 py-1 text-xs">
+                <Paperclip className="size-3.5 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 truncate" title={attachment.fileName}>{attachment.fileName}</span>
+                <span className="shrink-0 text-muted-foreground">{formatAttachmentSize(attachment.size)}</span>
+                <button
+                  type="button"
+                  aria-label={`删除附件 ${attachment.fileName}`}
+                  disabled={busy}
+                  onClick={() => editingId && void removeAttachment(editingId, attachment)}
+                  className="shrink-0 text-muted-foreground hover:text-destructive disabled:opacity-50"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </li>
+            ))}
+            {pendingFiles.map((file, index) => (
+              <li
+                key={`${fileKey(file)}:${index}`}
+                className="flex items-center gap-2 rounded bg-background/60 px-2 py-1 text-xs"
+              >
+                <Paperclip className="size-3.5 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 truncate" title={file.name}>{file.name}</span>
+                <span className="shrink-0 rounded-full border border-line px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                  待上传
+                </span>
+                <span className="shrink-0 text-muted-foreground">{formatAttachmentSize(file.size)}</span>
+                <button
+                  type="button"
+                  aria-label={`移除待上传附件 ${file.name}`}
+                  disabled={busy}
+                  onClick={() => removePendingFile(index)}
+                  className="shrink-0 text-muted-foreground hover:text-destructive disabled:opacity-50"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
       <div className="flex gap-2">
         <Button
           size="sm"
           disabled={busy}
           onClick={() => void (editingId ? updateItem(editingId) : createItem())}
         >
-          保存
+          {busy && pendingFiles.length ? "保存并上传中…" : "保存"}
         </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            setCreating(false);
-            setEditingId(null);
-            setDraft(EMPTY_DRAFT);
-            setUploadNote("");
-          }}
-        >
+        <Button size="sm" variant="outline" disabled={busy} onClick={closeForm}>
           取消
         </Button>
       </div>
@@ -350,7 +570,7 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜索项目名 / 技术栈 / 关键词"
+            placeholder="搜索项目名 / 技术栈 / 关键词 / 附件名"
             className="h-9 w-64 rounded-md border border-line bg-background pl-8 pr-2 text-sm outline-none focus:border-primary"
           />
         </div>
@@ -367,7 +587,14 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
           <Button
             size="sm"
             onClick={() => {
-              setCreating((v) => !v);
+              if (creating) {
+                closeForm();
+                return;
+              }
+              setEditingId(null);
+              setCreating(true);
+              setDraft(EMPTY_DRAFT);
+              setPendingFiles([]);
               setUploadNote("");
             }}
           >
@@ -384,6 +611,17 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
         className="hidden"
         onChange={(event) => {
           void handleUploadFile(event.target.files?.[0] ?? null);
+        }}
+      />
+      <input
+        ref={attachmentInputRef}
+        type="file"
+        multiple
+        accept={PROJECT_ATTACHMENT_ACCEPT}
+        className="hidden"
+        onChange={(event) => {
+          if (event.target.files) addPendingFiles(event.target.files);
+          event.target.value = "";
         }}
       />
 
@@ -428,8 +666,7 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
         </p>
       ) : null}
 
-      {creating ? draftForm : null}
-      {editingId ? draftForm : null}
+      {creating || editingId ? draftForm : null}
 
       {!filtered.length ? (
         <p className="py-10 text-center text-sm text-muted-foreground">
@@ -439,6 +676,7 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
         <ul className="divide-y divide-line">
           {filtered.map((item) => {
             const expanded = expandedId === item.id;
+            const attachments = item.attachments ?? [];
             return (
               <li key={item.id} className="py-3">
                 <div className="flex items-start gap-2">
@@ -458,6 +696,11 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
                       {item.role}
                       {item.period ? ` · ${item.period}` : ""}
                       {item.summary ? ` · ${item.summary}` : ""}
+                      {attachments.length ? (
+                        <span className="ml-1 inline-flex items-center gap-1 align-middle">
+                          · <Paperclip className="inline size-3" /> {attachments.length}
+                        </span>
+                      ) : null}
                     </p>
                     {item.techStack ? (
                       <div className="mt-1.5 flex flex-wrap gap-1">
@@ -525,6 +768,64 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
                         {item.link}
                       </a>
                     ) : null}
+                    <div>
+                      <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                        <Paperclip className="size-3.5" />
+                        附件（{attachments.length}）
+                      </p>
+                      {attachments.length ? (
+                        <ul className="mt-1.5 space-y-1">
+                          {attachments.map((attachment) => {
+                            const previewable = getProjectAttachmentPreviewKind(attachment.fileName) !== null;
+                            return (
+                              <li
+                                key={attachment.id}
+                                className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-background/60 px-2 py-1.5 text-xs"
+                              >
+                                <Paperclip className="size-3.5 shrink-0 text-muted-foreground" />
+                                <span className="min-w-0 flex-1 truncate" title={attachment.fileName}>
+                                  {attachment.fileName}
+                                </span>
+                                <span className="shrink-0 text-muted-foreground">
+                                  {formatAttachmentSize(attachment.size)}
+                                </span>
+                                <div className="flex shrink-0 items-center gap-2">
+                                  {previewable ? (
+                                    <a
+                                      href={projectAttachmentUrl(item.id, attachment.id, { inline: true })}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="text-primary underline"
+                                    >
+                                      预览
+                                    </a>
+                                  ) : null}
+                                  <a
+                                    href={projectAttachmentUrl(item.id, attachment.id)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-primary underline"
+                                  >
+                                    下载
+                                  </a>
+                                  <button
+                                    type="button"
+                                    aria-label={`删除附件 ${attachment.fileName}`}
+                                    disabled={busy}
+                                    onClick={() => void removeAttachment(item.id, attachment)}
+                                    className="text-muted-foreground hover:text-destructive disabled:opacity-50"
+                                  >
+                                    <Trash2 className="size-3.5" />
+                                  </button>
+                                </div>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : (
+                        <p className="mt-1 text-xs text-muted-foreground">暂无附件，点「编辑」后可上传附件。</p>
+                      )}
+                    </div>
                   </div>
                 ) : null}
               </li>

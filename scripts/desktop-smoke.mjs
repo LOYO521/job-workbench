@@ -15,11 +15,11 @@ import { desktopTarget } from "./desktop-platform.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const backend = path.resolve(process.argv[2] ?? path.join(root, "src-tauri", "backend"));
-const data = mkdtempSync(path.join(os.tmpdir(), "lujie-桌面烟测-"));
+const data = mkdtempSync(path.join(os.tmpdir(), "zhitu-桌面烟测-"));
 const node = path.join(backend, desktopTarget().executable);
 mkdirSync(path.join(data, "empty-path"));
 const isolatedEnv = {
-  ...process.env, LUJIE_DESKTOP_DATA_DIR: data, PORT: "43188", PATH: path.join(data, "empty-path"),
+  ...process.env, ZHITU_DESKTOP_DATA_DIR: data, PORT: "43188", PATH: path.join(data, "empty-path"),
   HOME: data, USERPROFILE: data, LOCALAPPDATA: data, APPDATA: data,
   XDG_CACHE_HOME: data, XDG_CONFIG_HOME: data, XDG_DATA_HOME: data,
   PRISMA_ENGINES_MIRROR: "http://127.0.0.1:9",
@@ -62,7 +62,7 @@ async function start() {
     const timer = setTimeout(() => reject(new Error(`Desktop startup timed out.\n${logs}`)), 90_000);
     const lines = createInterface({ input: child.stdout });
     lines.on("line", (line) => {
-      if (line.startsWith("LUJIE_READY ")) { clearTimeout(timer); resolve(line.slice(12)); }
+      if (line.startsWith("ZHITU_READY ")) { clearTimeout(timer); resolve(line.slice(12)); }
       else { logs += line + "\n"; if (process.env.DEBUG) console.log(line); }
     });
     child.once("error", (error) => { clearTimeout(timer); reject(error); });
@@ -158,7 +158,7 @@ try {
     assert.equal(result.result.data.ok, true);
   }
   await json("/api/settings/ai", { aiProvider: "openai", aiApiKey: fakeKey }, "PATCH");
-  for (const route of ["/dashboard", "/resume", "/pipeline", "/settings", "/library", "/campus", "/interview", "/match", "/brand/lujie-mark.svg", "/brand/lujie-agent.svg"]) {
+  for (const route of ["/dashboard", "/resume", "/pipeline", "/settings", "/library", "/campus", "/interview", "/match", "/brand/zhitu-mark.svg", "/brand/zhitu-agent.svg"]) {
     assert.equal((await fetch(origin + route, { headers: { cookie } })).status, 200, route);
   }
   const campus = await json("/api/campus", undefined, "GET");

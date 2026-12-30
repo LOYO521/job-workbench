@@ -1,6 +1,8 @@
 import type { NavKey } from "@/lib/navigation";
 
-export const FIRST_USE_TOUR_STORAGE_KEY = "lujie:first-use-tour:v1";
+export const FIRST_USE_TOUR_STORAGE_KEY = "zhitu:first-use-tour:v1";
+// 旧品牌前缀的历史键，仅用于升级后保留老用户已看过引导的状态。
+const LEGACY_FIRST_USE_TOUR_STORAGE_KEY = "lujie:first-use-tour:v1";
 
 export type FirstUseTourStepId =
   | "welcome"
@@ -36,7 +38,8 @@ export function buildFirstUseTourSteps(): FirstUseTourStep[] {
 }
 
 export function hasSeenFirstUseTour(storage: Pick<Storage, "getItem">) {
-  return storage.getItem(FIRST_USE_TOUR_STORAGE_KEY) !== null;
+  return storage.getItem(FIRST_USE_TOUR_STORAGE_KEY) !== null
+    || storage.getItem(LEGACY_FIRST_USE_TOUR_STORAGE_KEY) !== null;
 }
 
 export function markFirstUseTourSeen(storage: Pick<Storage, "setItem">, outcome: "completed" | "skipped") {

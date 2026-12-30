@@ -41,7 +41,8 @@ export function previewSecret(value: string) {
 }
 
 function getLocalKey() {
+  // 兼容旧环境变量名 LUJIE_SETTINGS_SECRET：升级后已保存的 AI Key 仍可解密。
   return createHash("sha256")
-    .update(process.env.LUJIE_SETTINGS_SECRET ?? process.env.DATABASE_URL ?? "lujie-careerkit-local")
+    .update(process.env.ZHITU_SETTINGS_SECRET ?? process.env.LUJIE_SETTINGS_SECRET ?? process.env.DATABASE_URL ?? "zhitu-careerkit-local")
     .digest();
 }

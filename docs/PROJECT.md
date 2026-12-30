@@ -1,4 +1,4 @@
-# 录阶 CareerKit（job-workbench）项目说明文档
+# 职途 CareerKit（job-workbench）项目说明文档
 
 > 本文档面向开发者与维护者，说明项目的定位、技术栈、目录结构、架构分层、数据模型、功能模块、API 约定、AI 与 Agent 设计、构建部署方式及已知限制。
 >
@@ -31,13 +31,13 @@
 
 ## 1. 项目概览
 
-**录阶 / LuJie CareerKit** 是一个本地优先的求职 Agent 工作台，面向实习、校招和社招求职场景，把求职全流程收拢在一个应用里：
+**职途 / Zhitu CareerKit** 是一个本地优先的求职 Agent 工作台，面向实习、校招和社招求职场景，把求职全流程收拢在一个应用里：
 
 - 结构化简历编辑、模板/主题切换与 PDF / PNG / DOCX 导出
 - AI 简历诊断与优化、JD 匹配定制、求职信与平台招呼语生成
 - 面试准备资料生成、四类模拟面试与 AI 复盘
-- 面试题库管理（按考点分类、搜索、收藏、批量导入）
-- 项目经历信息库（技术栈标签、角色、亮点、关键数据）
+- 面试题库管理（按 Docker / K8s / Linux 等领域分组分类、侧栏筛选、搜索、编辑、收藏、批量导入、上传 PDF/Word/TXT/MD/JSON 自动识别题目）
+- 项目经历信息库（技术栈标签、角色、亮点、关键数据、附件上传与预览下载）
 - 社招信息库（用工性质、甲方、投递状态、薪资、联系人、匹配度）
 - 校招信息库（内置 JSON 数据快照 + 自定义数据校验脚本）
 - 求职资料库（按岗位档案或资料类型聚合所有成果）与统一回收站
@@ -68,7 +68,7 @@
 | 形态 | 入口 | 数据位置 | 说明 |
 | --- | --- | --- | --- |
 | 本地源码 | `npm run dev`（端口 3000） | `prisma/dev.db`，密钥来自 `.env.local` | `predev` 自动执行迁移与示例数据初始化 |
-| Docker | `docker run` / `docker compose up` | 数据卷 `lujie-data:/data/dev.db` | `LUJIE_SETTINGS_SECRET` 由环境注入 |
+| Docker | `docker run` / `docker compose up` | 数据卷 `zhitu-data:/data/dev.db` | `ZHITU_SETTINGS_SECRET` 由环境注入 |
 | 桌面版（Tauri） | 安装包启动，内嵌后端运行在 `127.0.0.1:43187` | 应用数据目录 `careerkit.db` + `settings.key` | 升级前自动备份数据库与密钥；打开时提示新版本 |
 | 在线预览 | `https://lujie.chozzc.dev` | 浏览器本地存储 | 与本地/Docker 数据不互通 |
 
@@ -163,7 +163,7 @@ third-party/            第三方许可证（JadeAI）
 
 - `src/lib/ai/provider-registry.ts`：维护模型服务商分组（国内、国际、聚合网关、本地、自定义）与默认模型、可编辑 Base URL、是否可省略 API Key，以及历史模型名映射（`AI_MODEL_RENAMES`）。
 - `src/lib/ai/settings.ts`：校验与归一化 AI 设置、生成持久化补丁、对外脱敏（`redactAiSettings` 只返回 `apiKeyPreview` 与 `hasApiKey`）、计算运行时有效设置。
-- `src/lib/ai/secrets.ts`：使用 AES-256-GCM 加密保存 API Key，格式为 `v1.<iv>.<tag>.<ciphertext>`；密钥由 `SHA-256(LUJIE_SETTINGS_SECRET ?? DATABASE_URL ?? 固定占位串)` 派生。更换 `LUJIE_SETTINGS_SECRET` 会导致旧 Key 无法解密。
+- `src/lib/ai/secrets.ts`：使用 AES-256-GCM 加密保存 API Key，格式为 `v1.<iv>.<tag>.<ciphertext>`；密钥由 `SHA-256(ZHITU_SETTINGS_SECRET ?? DATABASE_URL ?? 固定占位串)` 派生。更换 `ZHITU_SETTINGS_SECRET` 会导致旧 Key 无法解密。
 - `src/lib/ai/client.ts`、`errors.ts`、`readiness.ts`：模型实例创建、错误归一化为可读文案、判断 AI 是否就绪（普通任务与视觉导入区分）。
 - 具体任务：
   - `src/lib/ai-service.ts`：`tailorResumeWithAI`（JD 定制）、`optimizeResumeWithAI`（简历优化）、`analyzeResumeWithAI`（简历诊断）。
@@ -174,7 +174,7 @@ third-party/            第三方许可证（JadeAI）
 
 核心文件位于 `src/lib/agent/` 与 `src/app/api/agent/`：
 
-- **Agent 定义**（`career-agent.ts`）：基于 Vercel AI SDK 的 `ToolLoopAgent`，`id = lujie-career-agent`，最多 8 步；指令中注入当前日期（`chinaDate()`）与语言。
+- **Agent 定义**（`career-agent.ts`）：基于 Vercel AI SDK 的 `ToolLoopAgent`，`id = zhitu-career-agent`，最多 8 步；指令中注入当前日期（`chinaDate()`）与语言。
 - **工具集**：
   - 只读：`search_campus`（校招检索/详情）、`search_pipeline`（岗位与投递检索）、`get_resume_context`（按名称/岗位/技能/学校/公司/项目检索或按 ID 读取脱敏简历）；
   - 需审批写入：`update_application_card`、`create_resume_from_experience`、`create_jd_tailored_resume`、`create_interview_preparation`、`create_mock_interview`、`update_resume_presentation`；
@@ -250,6 +250,7 @@ AgentThread / TrashSnapshot / QuestionBankItem / SocialJob / Project（各自独
 10. `20261230000000_add_question_bank`
 11. `20261230120000_add_social_job_and_project`
 12. `20261230130000_add_project_company`
+13. `20261230140000_add_project_attachments`
 
 `scripts/migrate.mjs` 在 `predev`、`prestart` 中自动执行 `prisma migrate deploy`，并兼容极早期库结构（把旧 `Resume.content` 迁移为 `ResumeVersion`，将重复的 `READY` 投递归档）。桌面端在迁移前会对比本地迁移历史：数据库属于更新版本时拒绝降级，需要升级时先用 `VACUUM INTO` 备份数据库与 `settings.key`。
 
@@ -261,8 +262,8 @@ AgentThread / TrashSnapshot / QuestionBankItem / SocialJob / Project（各自独
 | 简历编辑器 | `/resume`、`/resume/edit` | `components/resume/*`、`components/editor/*`、`components/preview/*`、`stores/resume-store.ts` | 简历库与编辑器两种模式；模板、主题、分区布局、AI 诊断/优化、上传导入、导出 PDF/PNG/DOCX、保存状态与离开拦截 |
 | JD 匹配优化 | `/match` | `components/match/match-view.tsx`、`lib/ai-service.ts`、`lib/job-analysis.ts` | 粘贴完整 JD，选择优化方向后生成独立定制版本并保存岗位分析；不覆盖原简历 |
 | 面试助手 | `/interview` | `components/interview/*`、`lib/interview.ts`、`lib/interview-service.ts`、`lib/interview-preparation.ts` | 准备资料（概览、能力画像、证据矩阵、知识点、深挖、针对性问题、计划）与模拟面试（综合 8 题 / 项目 6 题 / 行为 6 题 / HR 6 题）；逐题作答、语音输入、AI 复盘与再生成、导出 Word/PDF |
-| 面试题库 | `/qbank` | `components/qbank/question-bank-view.tsx`、`lib` + `/api/question-bank*` | 按考点分类计数、关键词搜索、仅看收藏、展开查看答案、新建/编辑/收藏/删除；支持批量粘贴导入（以空行分块，首行为题目，可用 `分类:`、`标签:`、`来源:` 行指定元数据；单次最多 2000 条） |
-| 项目信息库 | `/projects` | `components/projects/project-view.tsx`、`src/lib/project.ts`、`src/lib/project-upload.ts`、`src/lib/ai/project-import.ts`、`/api/projects*` | 记录项目名称、所属公司（可绑定公司）、角色（负责/参与/主导）、起止时间、技术栈（逗号/顿号分隔并作为筛选项）、描述、亮点、量化数据、关键词、链接、原始文档；支持搜索与展开；支持上传本地文件（PDF/DOC/DOCX/TXT/MD/JSON）自动整理为草稿，未配置模型时按 `公司：`、`时间：`、`技术：` 等标签行做本地提取 |
+| 面试题库 | `/qbank` | `components/qbank/question-bank-view.tsx`、`src/lib/question-categories.ts`、`src/lib/question-upload.ts`、`src/lib/ai/question-import.ts`、`/api/question-bank*` | 预置 7 组 26 个分类（容器与云原生 / 系统与网络 / 数据库与缓存 / 中间件与消息队列 / 编程语言与前端 / 架构与算法 / 面试综合，含 Docker、Kubernetes、Linux、MySQL、Redis、Kafka 等）并支持自定义分类；左侧分组侧栏筛选与计数、关键词搜索、仅看收藏、展开查看答案、新建/编辑/收藏/删除；分类选择器与导入归一化（别名如 k8s→kubernetes）；支持批量粘贴导入（以空行分块，首行为题目，可用 `分类:`、`标签:`、`来源:` 行指定元数据；单次最多 2000 条）；支持上传本地文件（PDF/DOC/DOCX/TXT/MD/JSON）自动识别为多道题目并填入批量导入框供核对，未配置模型时按 Q/A 标记、Markdown 标题、编号分块与标签行做本地提取 |
+| 项目信息库 | `/projects` | `components/projects/project-view.tsx`、`src/lib/project.ts`、`src/lib/project-upload.ts`、`src/lib/project-attachments.ts`、`src/lib/project-attachment-storage.ts`、`src/lib/ai/project-import.ts`、`/api/projects*` | 记录项目名称、所属公司（可绑定公司）、角色（负责/参与/主导）、起止时间、技术栈（逗号/顿号分隔并作为筛选项）、描述、亮点、量化数据、关键词、链接、原始文档；支持搜索与展开；支持上传本地文件（PDF/DOC/DOCX/TXT/MD/JSON）自动整理为草稿，未配置模型时按 `公司：`、`时间：`、`技术：` 等标签行做本地提取；支持项目附件（PDF/Word/Excel/PPT/TXT/MD/JSON/CSV/图片/ZIP，单个 ≤20 MB，最多 20 个）：草稿阶段暂存待上传附件、随项目保存上传，展开后可预览（图片/PDF/文本）、下载与删除，上传解析的源文件也会作为附件保留 |
 | 求职资料库 | `/library` | `components/library/*`、`src/lib/career-library.ts` | 按岗位档案或资料类型聚合原始 JD、定制简历、面试准备、模拟问答与复盘；支持公司分组、搜索、排序、重命名、局部编辑、删除与重生成复盘 |
 | 投递岗位跟进 | `/pipeline` | `components/pipeline/pipeline-workspace.tsx`、`src/lib/pipeline.ts` | 看板与列表双视图，按公司/岗位搜索、按阶段和渠道筛选、按日期排序；卡片可绑定/解绑简历版本；展示阶段时间线；新增投递时若岗位已存在则复用 |
 | 校招信息库 | `/campus` | `components/campus/campus-workspace.tsx`、`src/lib/campus.ts`、`data/campus/current.json` | 关键词与多项条件筛选、排序、分页与招聘详情；数据只读，不自动写入个人岗位或投递；支持自定义 JSON 清单（`npm run check:campus`） |
@@ -302,10 +303,13 @@ AgentThread / TrashSnapshot / QuestionBankItem / SocialJob / Project（各自独
 | `/api/resume-versions/[id]` | `PATCH` `DELETE` | 更新版本名称等 / 移入回收站 |
 | `/api/question-bank` | `GET` `POST` | 预热 / 新建题目（单条或 `{items:[...]}` 批量） |
 | `/api/question-bank/list` | `GET` | 题库列表（按更新时间倒序） |
+| `/api/question-bank/import` | `POST` | 上传题库文件（FormData `file`，≤10 MB）识别为多道题目：JSON 数组/`{items:[...]}`/单对象直接读取，文本/PDF/Word 提取正文后由模型拆分问答，失败或无 Key 时回退本地规则解析（Q/A 标记、Markdown 标题、编号分块、分类/标签/来源行） |
 | `/api/question-bank/[id]` | `PATCH` `DELETE` | 更新题目或收藏 / 删除（硬删除） |
 | `/api/projects`、`/api/projects/list` | `GET` `POST`、`GET` | 预热 / 新建项目；项目列表 |
 | `/api/projects/import` | `POST` | 上传项目资料文件（FormData `file`，≤10 MB）解析为项目草稿：JSON 直接按 Schema 读取，文本/PDF/Word 提取正文后由模型归纳，失败或无 Key 时回退本地规则提取 |
-| `/api/projects/[id]` | `PATCH` `DELETE` | 更新 / 删除（硬删除） |
+| `/api/projects/[id]` | `PATCH` `DELETE` | 更新 / 删除（硬删除，同时清理附件记录与磁盘文件） |
+| `/api/projects/[id]/attachments` | `POST` | 上传项目附件（FormData `file`，≤20 MB，每项目最多 20 个），保存到上传目录并写入记录 |
+| `/api/projects/[id]/attachments/[attachmentId]` | `GET` `DELETE` | 下载附件（`?inline=1` 且为可预览类型时内联展示）/ 删除附件记录与文件 |
 | `/api/social-jobs`、`/api/social-jobs/list` | `GET` `POST`、`GET` | 预热 / 新建社招记录；社招列表 |
 | `/api/social-jobs/[id]` | `PATCH` `DELETE` | 更新 / 删除（硬删除） |
 | `/api/campus` | `GET` | 校招数据检索（筛选、排序、分页、单条详情） |
@@ -353,13 +357,14 @@ AgentThread / TrashSnapshot / QuestionBankItem / SocialJob / Project（各自独
 | 变量 | 必填 | 说明 |
 | --- | --- | --- |
 | `DATABASE_URL` | 是 | SQLite 连接串，如 `file:./dev.db`（Docker 为 `file:/data/dev.db`） |
-| `LUJIE_SETTINGS_SECRET` | 是 | 本地加密密钥（用于加密 API Key），请使用足够长的随机字符串；更换后旧 Key 需重新填写 |
+| `ZHITU_UPLOAD_DIR` | 否 | 项目附件存储目录；默认在 SQLite 数据库同级 `uploads/`（Docker 为 `/data/uploads`，源码运行为 `prisma/uploads`，桌面端为数据目录） |
+| `ZHITU_SETTINGS_SECRET` | 是 | 本地加密密钥（用于加密 API Key），请使用足够长的随机字符串；更换后旧 Key 需重新填写 |
 | `OPENAI_BASE_URL`、`OPENAI_MODEL` | 否 | 仅首次初始化默认值；真实 Key 在应用内设置页配置 |
 | `PORT` | 否 | Web 服务端口（Docker 默认 3000；桌面内嵌后端使用 43187） |
-| `LUJIE_DESKTOP_BUILD` | 否 | 设为 `1` 时启用 Next.js `standalone` 输出与资源裁剪，供桌面打包 |
-| `LUJIE_DESKTOP_SESSION`、`LUJIE_DESKTOP_VERSION`、`LUJIE_DESKTOP_DATA_DIR` | 否 | 桌面 sidecar 运行时注入：会话令牌、当前版本、数据目录 |
+| `ZHITU_DESKTOP_BUILD` | 否 | 设为 `1` 时启用 Next.js `standalone` 输出与资源裁剪，供桌面打包 |
+| `ZHITU_DESKTOP_SESSION`、`ZHITU_DESKTOP_VERSION`、`ZHITU_DESKTOP_DATA_DIR` | 否 | 桌面 sidecar 运行时注入：会话令牌、当前版本、数据目录 |
 
-`proxy.ts` 行为：未设置 `LUJIE_DESKTOP_SESSION` 时（浏览器/Docker），仅拦截跨站非 GET 的 `/api/*` 请求；设置后（桌面版），只允许 `127.0.0.1:${PORT}` 同源访问，通过一次性令牌换取 `HttpOnly`、`SameSite=Strict` 会话 Cookie，并附加 `Referrer-Policy: no-referrer`、`X-Frame-Options: DENY`。
+`proxy.ts` 行为：未设置 `ZHITU_DESKTOP_SESSION` 时（浏览器/Docker），仅拦截跨站非 GET 的 `/api/*` 请求；设置后（桌面版），只允许 `127.0.0.1:${PORT}` 同源访问，通过一次性令牌换取 `HttpOnly`、`SameSite=Strict` 会话 Cookie，并附加 `Referrer-Policy: no-referrer`、`X-Frame-Options: DENY`。
 
 ## 12. 开发指南
 
@@ -371,7 +376,7 @@ AgentThread / TrashSnapshot / QuestionBankItem / SocialJob / Project（各自独
 ```bash
 npm ci                                   # 安装依赖，postinstall 执行 prisma generate
 cp .env.example .env.local               # Windows: Copy-Item .env.example .env.local
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"   # 写入 LUJIE_SETTINGS_SECRET
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"   # 写入 ZHITU_SETTINGS_SECRET
 npm run dev                              # predev 自动迁移并初始化示例数据，访问 http://localhost:3000
 ```
 
@@ -408,18 +413,18 @@ npm run dev                              # predev 自动迁移并初始化示例
 ### 13.1 Docker
 
 - 多阶段构建（`Dockerfile`）：构建阶段安装依赖并 `next build`，运行阶段复制 `node_modules`、`.next`、`public`、Prisma schema/迁移、`scripts/migrate.mjs` 与校招数据快照；启动命令 `npm run start -- -H 0.0.0.0`（先跑迁移）。
-- `docker-compose.yml`：本地构建镜像 `lujie-careerkit:local`，绑定 `127.0.0.1:3000`，数据卷 `lujie-data:/data`。
-- `.github/workflows/docker-image.yml` 负责构建并发布 GHCR 镜像 `ghcr.io/chozzc/lujie-careerkit`。
+- `docker-compose.yml`：本地构建镜像 `zhitu-careerkit:local`，绑定 `127.0.0.1:3000`，数据卷 `zhitu-data:/data`。
+- `.github/workflows/docker-image.yml` 负责构建并发布 GHCR 镜像 `ghcr.io/chozzc/zhitu-careerkit`。
 
 ### 13.2 桌面端（Tauri 2）
 
-- 流程：`npm run desktop:prepare` 以 `LUJIE_DESKTOP_BUILD=1` 执行 Next 构建，将 `.next/standalone`、静态资源、public（排除 README 媒体）、Prisma 引擎与 `data/campus` 复制到 `src-tauri/backend`，并下载对应平台的 Node 可执行文件；`tauri build` 生成安装包（Windows NSIS `currentUser`、macOS dmg、Linux deb/AppImage，平台配置见 `tauri.linux.conf.json`、`tauri.macos.conf.json`、`tauri.windows.conf.json`）。
+- 流程：`npm run desktop:prepare` 以 `ZHITU_DESKTOP_BUILD=1` 执行 Next 构建，将 `.next/standalone`、静态资源、public（排除 README 媒体）、Prisma 引擎与 `data/campus` 复制到 `src-tauri/backend`，并下载对应平台的 Node 可执行文件；`tauri build` 生成安装包（Windows NSIS `currentUser`、macOS dmg、Linux deb/AppImage，平台配置见 `tauri.linux.conf.json`、`tauri.macos.conf.json`、`tauri.windows.conf.json`）。
 - Rust 主进程（`src-tauri/src/main.rs`）：启动并守护后端 sidecar（Windows 使用 Job Object 在关闭时结束子进程，Unix 使用进程组）、窗口标题与图标、外部链接交由系统浏览器打开、加载页与启动错误展示。
 - 运行时（`scripts/desktop-runtime.mjs` 与主进程配合）：
   - 数据目录保存 `careerkit.db` 与 `settings.key`（缺失 `settings.key` 但存在数据库时拒绝启动，避免误解密失败）；
   - 迁移前执行 `VACUUM INTO` 备份至 `backups/before-upgrade-*`；
   - 配置 Prisma 引擎路径，校验平台与目标一致；
-  - 通过 `LUJIE_DESKTOP_SESSION` 一次性令牌打开窗口，配合 `proxy.ts` 限制访问来源。
+  - 通过 `ZHITU_DESKTOP_SESSION` 一次性令牌打开窗口，配合 `proxy.ts` 限制访问来源。
 - 更新：`/api/desktop/update` 查询 GitHub Releases 最新正式版并比对平台安装包名称，仅在有更新且处于桌面会话时返回下载信息。
 - 检查与烟测：`desktop-check.yml` 运行 `npm run desktop:check`；`npm run desktop:smoke` 对打包后端做端到端验证（不访问真实模型服务）。
 
@@ -430,12 +435,12 @@ npm run dev                              # predev 自动迁移并初始化示例
 ## 14. 安全与隐私
 
 - **本地优先**：默认单用户单机部署，SQLite 文件是唯一业务数据源；不内置云端账号与同步。
-- **密钥保护**：API Key 加密存储（AES-256-GCM），接口不回传明文；`LUJIE_SETTINGS_SECRET` 丢失或更换会导致既有 Key 不可用。
+- **密钥保护**：API Key 加密存储（AES-256-GCM），接口不回传明文；`ZHITU_SETTINGS_SECRET` 丢失或更换会导致既有 Key 不可用。
 - **请求边界**：`proxy.ts` 拦截跨站写请求；桌面会话模式下强制同源、Cookie 鉴权与防嵌套响应头。
 - **操作确认**：Agent 写操作、删除岗位、永久删除/清空回收站、清空示例数据、重置数据均需显式确认。
 - **数据可恢复**：五类业务表软删除进入回收站，清空示例数据时对被清理的岗位资料、问答与复盘保存快照，可逐项或全部恢复；恢复检测冲突避免覆盖新修改。
 - **模型调用边界**：只发送必要内容；Agent 读取简历时脱敏联系方式；列表检索截断长文本；不自动访问外部招聘站点。
-- **不应提交的文件**：`prisma/dev.db`、`.env.local`、`data/campus/custom`、`tmp/`、`outputs/`、`src-tauri/backend`（打包产物）。
+- **不应提交的文件**：`prisma/dev.db`、`.env.local`、`data/campus/custom`、`tmp/`、`outputs/`、`src-tauri/backend`（打包产物）、`prisma/uploads/` 与 `uploads/`（项目附件文件）。
 
 ## 15. 测试体系
 
@@ -443,6 +448,7 @@ npm run dev                              # predev 自动迁移并初始化示例
 - 覆盖重点：
   - 数据与领域：`repository.*.test.ts`、`trash.test.ts`、`career-library.test.ts`、`pipeline.test.ts`、`dashboard.test.ts`、`campus.test.ts`、`interview*.test.ts`、`resume-*.test.ts`、`application.test.ts`、`social-job` 相关逻辑等；
   - AI 与 Agent：`ai-service.test.ts`、`src/lib/ai/*.test.ts`、`src/lib/agent/*.test.ts`、`ai-route-prewarm.test.ts`；
+  - 题库分类与项目附件：`question-categories.test.ts`、`project-attachments.test.ts`；
   - UI 与工具：`match-view.test.ts`、`resume-preview.test.tsx`、`api-request.test.ts`、`navigation.test.ts`、`first-use-tour.test.ts`、`speech-input.test.ts` 等。
 - 桌面相关：`npm run desktop:check` 使用 `node --test` 校验 `scripts/desktop-runtime.check.mjs`；`desktop:smoke` 做打包后端烟测。
 - 建议在提交前执行 `npm test` 与 `npm run lint`；数据库或导出逻辑变更时同步补充对应测试。
@@ -453,6 +459,7 @@ npm run dev                              # predev 自动迁移并初始化示例
 
 - **面试题库**：`QuestionBankItem` 模型、迁移、`/api/question-bank*` 接口与 `/qbank` 视图（支持单条/批量导入、分类、收藏与搜索；未内置种子数据，由用户自行录入或粘贴导入）。
 - **项目信息库**：`Project` 模型（含 `company` 字段，可绑定所属公司）、`/api/projects*` 接口与 `/projects` 视图。
+- **项目附件与题库分类（未提交改动）**：新增 `ProjectAttachment` 模型与迁移 `20261230140000_add_project_attachments`，`/api/projects/[id]/attachments*` 上传/下载/删除接口与 `/projects` 附件管理；面试题库改为 7 组 26 个预置分类 + 自定义分类，新增 `question-categories.ts` 统一归一化与自动识别，支持编辑题目与分组侧栏筛选。
 - **投递跟进**：编辑表单支持绑定/解绑简历版本（`resumeVersionId`）。
 - **Agent**：上下文预算由 12K 提升到 24K，管线检索 JD 摘要缩短（精确读取单条时才返回完整 JD），修复上下文超限报错。
 - **导航精简**：校招信息库与社招信息库入口从侧边栏移除（路由与 API 保留）。
@@ -470,6 +477,7 @@ npm run dev                              # predev 自动迁移并初始化示例
 - Web/Docker 形态没有登录鉴权，定位为个人本机或内网使用；对外暴露需自行加反向代理鉴权。
 - 简历与面试资料导出效果依赖本机字体与浏览器打印环境；扫描版简历导入依赖支持视觉输入的模型。
 - 在线预览与本地/Docker/桌面之间的数据互不同步。
+- 项目附件保存在本地 `uploads/` 目录，不会随数据库一起迁移；跨机器/容器迁移需一并复制该目录（或设置 `ZHITU_UPLOAD_DIR`）。
 
 **可考虑的后续方向**
 
@@ -477,7 +485,7 @@ npm run dev                              # predev 自动迁移并初始化示例
 - 恢复校招/社招的导航入口（可放入资料库或顶栏菜单），同步更新首次引导。
 - 为社招与投递跟进建立统一数据视图或迁移路径，减少两套状态模型的重叠。
 - 提供数据导出/导入（备份包）能力，便于桌面与 Web 间迁移。
-- 增加面试题库的标签体系、PDF 批量导入页面与查重。
+- 增加面试题库的查重与上传后逐条勾选/编辑的导入预览。
 
 ## 18. 关键文件索引
 
@@ -490,8 +498,8 @@ npm run dev                              # predev 自动迁移并初始化示例
 | 简历 | `src/lib/resume-*.ts`、`src/components/resume/*`、`src/components/editor/*`、`src/components/preview/*`、`src/stores/resume-store.ts` |
 | JD 匹配 | `src/components/match/*`、`src/lib/ai-service.ts`、`src/lib/job-analysis.ts` |
 | 面试 | `src/lib/interview*.ts`、`src/components/interview/*`、`src/lib/ai/interview-*.ts` |
-| 面试题库 | `src/components/qbank/question-bank-view.tsx`、`src/app/api/question-bank/**`、`prisma/schema.prisma` 中的 `QuestionBankItem` |
-| 项目信息库 | `src/components/projects/project-view.tsx`、`src/lib/project.ts`、`src/lib/project-upload.ts`、`src/lib/ai/project-import.ts`、`src/app/api/projects/**` |
+| 面试题库 | `src/components/qbank/question-bank-view.tsx`、`src/lib/question-categories.ts`、`src/lib/question-upload.ts`、`src/lib/ai/question-import.ts`、`src/app/api/question-bank/**`、`prisma/schema.prisma` 中的 `QuestionBankItem` |
+| 项目信息库 | `src/components/projects/project-view.tsx`、`src/lib/project.ts`、`src/lib/project-upload.ts`、`src/lib/project-attachments.ts`、`src/lib/project-attachment-storage.ts`、`src/lib/ai/project-import.ts`、`src/app/api/projects/**`、`prisma/schema.prisma` 中的 `Project` / `ProjectAttachment` |
 | 社招信息库 | `src/components/social-jobs/social-job-view.tsx`、`src/lib/social-job.ts`、`src/app/api/social-jobs/**` |
 | 资料库 | `src/lib/career-library.ts`、`src/components/library/*`、`src/app/library/[[...detail]]/page.tsx` |
 | 投递跟进 | `src/components/pipeline/*`、`src/app/api/applications/**`、`src/app/api/jobs/**` |

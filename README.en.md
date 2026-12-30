@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="public/brand/lujie-mark.svg" alt="LuJie CareerKit mark" width="72" />
+  <img src="public/brand/zhitu-mark.svg" alt="Zhitu CareerKit mark" width="72" />
 </p>
 
-<h1 align="center">LuJie CareerKit</h1>
+<h1 align="center">Zhitu CareerKit</h1>
 
 <p align="center">
   <strong>A career Agent workspace from resume editing to offer acceptance, covering resume editing, JD matching, application tracking, mock interviews, reviews, and more.</strong>
@@ -24,7 +24,7 @@ https://github.com/user-attachments/assets/d4c1a1bb-4461-4c03-99cd-44d9ac6e4dfc
 
 ## Overview
 
-LuJie CareerKit is built for internships, campus recruiting, and career job searches. It brings resume editing, JD matching, career-material organization, interview preparation, mock practice, and application tracking into an Agent-driven workspace. You can maintain multiple resume versions for different roles, generate more relevant resumes and interview materials from a JD, and continuously organize every analysis, practice session, and application update.
+Zhitu CareerKit is built for internships, campus recruiting, and career job searches. It brings resume editing, JD matching, career-material organization, interview preparation, mock practice, and application tracking into an Agent-driven workspace. You can maintain multiple resume versions for different roles, generate more relevant resumes and interview materials from a JD, and continuously organize every analysis, practice session, and application update.
 
 ## Online Preview
 
@@ -35,14 +35,14 @@ Try the live preview at [https://lujie.chozzc.dev](https://lujie.chozzc.dev). Pe
 <table width="100%">
   <tr>
     <th width="50%">Control Center</th>
-    <th width="50%">LuJie Agent · Can invoke built-in career tools</th>
+    <th width="50%">Zhitu Agent · Can invoke built-in career tools</th>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <img src="public/images/08-dashboard-workflow.gif" alt="Control Center: workflow totals, application links, and quick actions" width="100%" />
     </td>
     <td width="50%" valign="top">
-      <img src="public/images/01-agent-workflow.gif" alt="LuJie Agent: interview preparation demonstrates search, parameter selection, approval, and saving" width="100%" />
+      <img src="public/images/01-agent-workflow.gif" alt="Zhitu Agent: interview preparation demonstrates search, parameter selection, approval, and saving" width="100%" />
     </td>
   </tr>
   <tr>
@@ -95,7 +95,7 @@ Try the live preview at [https://lujie.chozzc.dev](https://lujie.chozzc.dev). Pe
 - **Career materials library**: organize original JDs, tailored resumes, interview prep guides, mock answers, and AI reviews by role or material type, with per-artifact viewing, editing, and deletion.
 - **Campus recruitment library**: filter recruitment records by keywords, recruitment type, graduation cohort, location, and more; view positions or eligible majors, deadline information, and recruitment links.
 - **In-app agent**: search campus opportunities, saved jobs and privacy-filtered resumes, open specific recruitment details, then select parameters and confirm creating independent resumes, JD-tailored versions, interview guides, mock interviews, resume-template changes, or application-card updates.
-- **Job-search Agent Skills**: reuse LuJie's refined workflows for resume improvement, interview preparation, mock interviews, and job application writing in coding agents such as Codex and Claude Code.
+- **Job-search Agent Skills**: reuse Zhitu's refined workflows for resume improvement, interview preparation, mock interviews, and job application writing in coding agents such as Codex and Claude Code.
 - **Data and privacy controls**: resumes, jobs, applications, generated materials, agent conversations, and settings are stored in a local SQLite database for long-term personal use.
 
 ## In-App Agent
@@ -135,7 +135,7 @@ Full conversation history stays on your machine. The model receives recent compl
 
 ## Agent Skills
 
-LuJie provides more than an application interface. Four of its refined job-search workflows are also packaged as Agent Skills for coding agents. Each skill includes a complete workflow, research requirements, factual boundaries, and quality checks rather than a single prompt.
+Zhitu provides more than an application interface. Four of its refined job-search workflows are also packaged as Agent Skills for coding agents. Each skill includes a complete workflow, research requirements, factual boundaries, and quality checks rather than a single prompt.
 
 | Skill                    | Purpose                                                                              |
 | ------------------------ | ------------------------------------------------------------------------------------ |
@@ -156,17 +156,17 @@ For company- or role-specific tasks, the skills proactively research current inf
 ## Data and Privacy
 
 - When running from source, resume content, resume versions, jobs, applications, interview prep guides, mock sessions, agent conversations, and settings are stored in `prisma/dev.db`.
-- The desktop app keeps `careerkit.db` and `settings.key` in its application data directory. When moving to another computer, close LuJie and back up both files together.
+- The desktop app keeps `careerkit.db` and `settings.key` in its application data directory. When moving to another computer, close Zhitu and back up both files together.
 - Docker stores personal data in its mounted volume. Desktop installations, local source runs, Docker and the online preview do not automatically synchronize personal data.
 - API keys are configured from the in-app Settings page. They are encrypted before being saved to SQLite.
-- `LUJIE_SETTINGS_SECRET` is the local encryption secret for saved AI keys. Use a long random value in `.env.local`.
+- `ZHITU_SETTINGS_SECRET` is the local encryption secret for saved AI keys. Use a long random value in `.env.local`.
 - AI tasks send the required resume, JD, or conversation content to your configured model provider. Local storage does not make AI requests fully offline. Agent resume reads filter contact information such as email addresses and phone numbers.
 
 ## Quick Start
 
 ### Desktop installation (recommended)
 
-Choose an installer from the `v0.5.0` assets on [GitHub Releases](https://github.com/Chozzc/Lujie-Careerkit/releases). Use `.exe` for Windows x64, `aarch64.dmg` for Apple silicon Macs, `x64.dmg` for Intel Macs, or `.deb` or `.AppImage` for Linux x64. Open LuJie to enter the workspace.
+Choose an installer from the `v0.5.0` assets on [GitHub Releases](https://github.com/Chozzc/Lujie-Careerkit/releases). Use `.exe` for Windows x64, `aarch64.dmg` for Apple silicon Macs, `x64.dmg` for Intel Macs, or `.deb` or `.AppImage` for Linux x64. Open Zhitu to enter the workspace.
 
 ### Requirements for running from source
 
@@ -177,18 +177,18 @@ Choose an installer from the `v0.5.0` assets on [GitHub Releases](https://github
 ### Docker Deployment
 
 ```bash
-docker run -d --name lujie-careerkit \
+docker run -d --name zhitu-careerkit \
   -p 3000:3000 \
-  -v lujie-data:/data \
-  -e LUJIE_SETTINGS_SECRET="replace-with-a-long-random-string" \
-  ghcr.io/chozzc/lujie-careerkit:latest
+  -v zhitu-data:/data \
+  -e ZHITU_SETTINGS_SECRET="replace-with-a-long-random-string" \
+  ghcr.io/chozzc/zhitu-careerkit:latest
 ```
 
-Open [http://localhost:3000](http://localhost:3000). SQLite data is stored in the Docker volume `lujie-data`. API keys are configured from the in-app Settings page.
+Open [http://localhost:3000](http://localhost:3000). SQLite data is stored in the Docker volume `zhitu-data`. API keys are configured from the in-app Settings page.
 
-`LUJIE_SETTINGS_SECRET` encrypts locally saved settings secrets. Replace the example value with a long random string.
+`ZHITU_SETTINGS_SECRET` encrypts locally saved settings secrets. Replace the example value with a long random string.
 
-Use `latest` to follow the public `main` image build. To pin a version, choose a [published GHCR tag](https://github.com/Chozzc/Lujie-Careerkit/pkgs/container/lujie-careerkit). Source changes that have not been pushed are not automatically included in the image.
+Use `latest` to follow the public `main` image build. To pin a version, choose a [published GHCR tag](https://github.com/Chozzc/Lujie-Careerkit/pkgs/container/zhitu-careerkit). Source changes that have not been pushed are not automatically included in the image.
 
 ### Local Development
 
@@ -212,7 +212,7 @@ Copy-Item .env.example .env.local
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Put the generated value into `.env.local` as `LUJIE_SETTINGS_SECRET`, then start the app:
+Put the generated value into `.env.local` as `ZHITU_SETTINGS_SECRET`, then start the app:
 
 ```bash
 npm run dev
@@ -224,7 +224,7 @@ Open [http://localhost:3000](http://localhost:3000). The app creates the local s
 
 ```env
 DATABASE_URL="file:./dev.db"
-LUJIE_SETTINGS_SECRET="change-me-to-a-long-random-string"
+ZHITU_SETTINGS_SECRET="change-me-to-a-long-random-string"
 OPENAI_BASE_URL="https://dashscope.aliyuncs.com/compatible-mode/v1"
 OPENAI_MODEL="qwen3.8-flash"
 ```
@@ -244,7 +244,7 @@ AI is available after saving a valid configuration; test the connection first. A
 
 ### v0.5.0
 
-LuJie now runs as a desktop app. You can recover deleted career materials from Trash and switch to a list to find applications by company or stage.
+Zhitu now runs as a desktop app. You can recover deleted career materials from Trash and switch to a list to find applications by company or stage.
 
 #### Desktop installation and updates
 
@@ -326,10 +326,10 @@ The desktop app uses its application data directory. Source-based local runs def
 
 - **Applications**: roles that have entered the application tracking board, excluding JD matching drafts that have not been submitted.
 - **Active flows**: roles still in progress, including applied, assessment, and interview stages.
-- **Due follow-ups**: active flows only. LuJie first uses the manually set next follow-up date; applied roles without one use seven days after applying as the suggested follow-up date; assessment and interview roles use the current stage date.
+- **Due follow-ups**: active flows only. Zhitu first uses the manually set next follow-up date; applied roles without one use seven days after applying as the suggested follow-up date; assessment and interview roles use the current stage date.
 - **Offers**: roles marked as Offer.
 
-### 4. What is `LUJIE_SETTINGS_SECRET`?
+### 4. What is `ZHITU_SETTINGS_SECRET`?
 
 It is the local encryption secret used to encrypt API keys saved in SQLite. If you change it, API keys already saved in the old database may no longer decrypt, so you may need to save the key again in Settings.
 
@@ -363,14 +363,14 @@ Refresh the campus page and search for a new listing to confirm the catalog was 
 
 #### Run with Docker
 
-Bind-mount a dedicated host directory containing `current.json` at `/app/data/campus` in read-only mode. Recreate the container for the initial setup using the same SQLite volume and `LUJIE_SETTINGS_SECRET`.
+Bind-mount a dedicated host directory containing `current.json` at `/app/data/campus` in read-only mode. Recreate the container for the initial setup using the same SQLite volume and `ZHITU_SETTINGS_SECRET`.
 
-- **`docker run`** Add `--mount "type=bind,source=<absolute path to custom directory>,target=/app/data/campus,readonly"` before the image name in the original command and keep `-v lujie-data:/data`.
+- **`docker run`** Add `--mount "type=bind,source=<absolute path to custom directory>,target=/app/data/campus,readonly"` before the image name in the original command and keep `-v zhitu-data:/data`.
 - **Docker Compose** Save the following as `data/campus/compose.custom.yml` and run `docker compose -f docker-compose.yml -f data/campus/compose.custom.yml up -d` from the project root.
 
 ```yaml
 services:
-  lujie-careerkit:
+  zhitu-careerkit:
     volumes:
       - type: bind
         source: ./data/campus/custom
@@ -408,4 +408,4 @@ The resume editor reuses and adapts design ideas and implementation concepts fro
 
 ## License
 
-LuJie CareerKit is released under the [Apache License 2.0](LICENSE). Third-party notices are listed in [NOTICE](NOTICE).
+Zhitu CareerKit is released under the [Apache License 2.0](LICENSE). Third-party notices are listed in [NOTICE](NOTICE).

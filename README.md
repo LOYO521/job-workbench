@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="public/brand/lujie-mark.svg" alt="录阶标识" width="72" />
+  <img src="public/brand/zhitu-mark.svg" alt="职途标识" width="72" />
 </p>
 
-<h1 align="center">录阶 / LuJie CareerKit</h1>
+<h1 align="center">职途 / Zhitu CareerKit</h1>
 
 <p align="center">
   <strong>从简历编辑到 Offer 录用的 求职 Agent 工作台，覆盖简历编辑、JD 匹配、投递跟进、模拟面试和复盘等。</strong>
@@ -23,7 +23,7 @@ https://github.com/user-attachments/assets/87b60f61-447b-4397-9b23-078008142f75
 
 ## 项目简介
 
-录阶面向实习、校招和职业求职场景，把简历编辑、岗位匹配、求职资料管理、面试准备、模拟练习和投递跟进放在一个由Agent驱动的工作台里。你可以围绕不同岗位维护多份简历版本，根据岗位描述生成更贴合要求的简历与面试资料，并把每一次分析、练习和投递进展持续沉淀下来。
+职途面向实习、校招和职业求职场景，把简历编辑、岗位匹配、求职资料管理、面试准备、模拟练习和投递跟进放在一个由Agent驱动的工作台里。你可以围绕不同岗位维护多份简历版本，根据岗位描述生成更贴合要求的简历与面试资料，并把每一次分析、练习和投递进展持续沉淀下来。
 
 ## 在线预览
 
@@ -34,14 +34,14 @@ https://github.com/user-attachments/assets/87b60f61-447b-4397-9b23-078008142f75
 <table width="100%">
   <tr>
     <th width="50%">控制中心</th>
-    <th width="50%">录阶Agent· 可自主调用内置求职工具</th>
+    <th width="50%">职途Agent· 可自主调用内置求职工具</th>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <img src="public/images/08-dashboard-workflow.gif" alt="控制中心：流程统计、投递入口与快速开始" width="100%" />
     </td>
     <td width="50%" valign="top">
-      <img src="public/images/01-agent-workflow.gif" alt="录阶 Agent：以面试准备演示检索、参数选择、确认与保存" width="100%" />
+      <img src="public/images/01-agent-workflow.gif" alt="职途 Agent：以面试准备演示检索、参数选择、确认与保存" width="100%" />
     </td>
   </tr>
   <tr>
@@ -94,7 +94,7 @@ https://github.com/user-attachments/assets/87b60f61-447b-4397-9b23-078008142f75
 - **求职资料库**：按岗位或资料类型整理原始 JD、岗位定制简历、面试准备、模拟问答和 AI 复盘；进入岗位档案即可连续查看、编辑或删除具体成果。
 - **校招信息库**：按关键词、招聘类型、毕业届别、地点等条件筛选招聘记录，查看岗位或专业、截止信息与招聘链接；
 - **应用内 Agent**：检索校招信息、已有岗位与脱敏简历，打开具体招聘详情，并在用户选择参数、确认写入后创建独立简历、生成 JD 定制简历、面试准备与模拟面试，切换简历模板或维护投递跟进卡片。
-- **求职 Agent Skills**：将录阶中已经打磨的简历优化、面试准备、模拟面试和求职沟通流程整理为四个 Skill，让 Codex、Claude Code 等编码智能体也能复用。
+- **求职 Agent Skills**：将职途中已经打磨的简历优化、面试准备、模拟面试和求职沟通流程整理为四个 Skill，让 Codex、Claude Code 等编码智能体也能复用。
 - **数据与隐私可控**：简历、岗位、投递、资料库成果、Agent 对话和设置保存在本机 SQLite 数据库里，适合个人长期维护。
 
 ## 应用内 Agent
@@ -134,7 +134,7 @@ https://github.com/user-attachments/assets/87b60f61-447b-4397-9b23-078008142f75
 
 ## Agent Skills
 
-录阶不只提供应用界面，也把其中适合交给编码智能体执行的求职流程整理成了四个 Agent Skill。每个 Skill 都包含完整的执行步骤、调研要求、事实边界和质量检查。
+职途不只提供应用界面，也把其中适合交给编码智能体执行的求职流程整理成了四个 Agent Skill。每个 Skill 都包含完整的执行步骤、调研要求、事实边界和质量检查。
 
 | Skill                    | 用途                                             |
 | ------------------------ | ------------------------------------------------ |
@@ -155,17 +155,17 @@ https://github.com/user-attachments/assets/87b60f61-447b-4397-9b23-078008142f75
 ## 数据与隐私
 
 - 从源码运行时，简历、版本、岗位、投递、面试准备资料、模拟记录、Agent 对话和设置保存在 `prisma/dev.db`。
-- 桌面版将 `careerkit.db` 和 `settings.key` 保存在应用数据目录。迁移到另一台电脑时，请关闭录阶并将这两个文件一起备份。
+- 桌面版将 `careerkit.db` 和 `settings.key` 保存在应用数据目录。迁移到另一台电脑时，请关闭职途并将这两个文件一起备份。
 - Docker 将个人数据保存在挂载的数据卷中；桌面版、本地源码、Docker 和在线预览之间不会自动同步个人数据。
 - API Key 在应用内设置页配置，保存到 SQLite 前会先加密。
-- `LUJIE_SETTINGS_SECRET` 是本地加密密钥，用来保护已保存的 AI Key。请在 `.env.local` 里使用足够长的随机字符串。
+- `ZHITU_SETTINGS_SECRET` 是本地加密密钥，用来保护已保存的 AI Key。请在 `.env.local` 里使用足够长的随机字符串。
 - AI 任务会将必要的简历、JD 或对话内容发送给所选模型服务；个人数据本地保存不表示 AI 请求完全离线。Agent 读取简历时会过滤邮箱、电话等联系信息。
 
 ## 快速开始
 
 ### 桌面安装（推荐）
 
-在 [GitHub Releases](https://github.com/Chozzc/Lujie-Careerkit/releases) 的 `v0.5.0` 附件中选择安装包：Windows x64 选 `.exe`，Mac 按芯片选 `aarch64.dmg`（Apple 芯片）或 `x64.dmg`（Intel），Linux x64 选 `.deb` 或 `.AppImage`。安装后打开录阶即可进入工作台。
+在 [GitHub Releases](https://github.com/Chozzc/Lujie-Careerkit/releases) 的 `v0.5.0` 附件中选择安装包：Windows x64 选 `.exe`，Mac 按芯片选 `aarch64.dmg`（Apple 芯片）或 `x64.dmg`（Intel），Linux x64 选 `.deb` 或 `.AppImage`。安装后打开职途即可进入工作台。
 
 ### 源码运行环境
 
@@ -176,18 +176,18 @@ https://github.com/user-attachments/assets/87b60f61-447b-4397-9b23-078008142f75
 ### Docker 部署
 
 ```bash
-docker run -d --name lujie-careerkit \
+docker run -d --name zhitu-careerkit \
   -p 3000:3000 \
-  -v lujie-data:/data \
-  -e LUJIE_SETTINGS_SECRET="replace-with-a-long-random-string" \
-  ghcr.io/chozzc/lujie-careerkit:latest
+  -v zhitu-data:/data \
+  -e ZHITU_SETTINGS_SECRET="replace-with-a-long-random-string" \
+  ghcr.io/chozzc/zhitu-careerkit:latest
 ```
 
-打开 [http://localhost:3000](http://localhost:3000)。SQLite 数据会保存在 Docker volume `lujie-data` 中，API Key 在应用内设置页配置。
+打开 [http://localhost:3000](http://localhost:3000)。SQLite 数据会保存在 Docker volume `zhitu-data` 中，API Key 在应用内设置页配置。
 
-`LUJIE_SETTINGS_SECRET` 用于加密本机保存的设置密钥，请替换成一串足够长的随机字符串。
+`ZHITU_SETTINGS_SECRET` 用于加密本机保存的设置密钥，请替换成一串足够长的随机字符串。
 
-使用 `latest` 会跟随公开 `main` 的镜像构建。需要固定版本时，请从 [GHCR 已发布标签](https://github.com/Chozzc/Lujie-Careerkit/pkgs/container/lujie-careerkit)选择；本地尚未推送的源码功能不会自动出现在镜像中。
+使用 `latest` 会跟随公开 `main` 的镜像构建。需要固定版本时，请从 [GHCR 已发布标签](https://github.com/Chozzc/Lujie-Careerkit/pkgs/container/zhitu-careerkit)选择；本地尚未推送的源码功能不会自动出现在镜像中。
 
 ### 本地开发
 
@@ -211,7 +211,7 @@ Copy-Item .env.example .env.local
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-把生成的值写入 `.env.local` 的 `LUJIE_SETTINGS_SECRET`，然后启动应用：
+把生成的值写入 `.env.local` 的 `ZHITU_SETTINGS_SECRET`，然后启动应用：
 
 ```bash
 npm run dev
@@ -223,7 +223,7 @@ npm run dev
 
 ```env
 DATABASE_URL="file:./dev.db"
-LUJIE_SETTINGS_SECRET="change-me-to-a-long-random-string"
+ZHITU_SETTINGS_SECRET="change-me-to-a-long-random-string"
 OPENAI_BASE_URL="https://dashscope.aliyuncs.com/compatible-mode/v1"
 OPENAI_MODEL="qwen3.8-flash"
 ```
@@ -243,7 +243,7 @@ OPENAI_MODEL="qwen3.8-flash"
 
 ### v0.5.0
 
-录阶有了桌面版。求职资料删错后可以从回收站找回，投递记录多了也可以切换到列表，按公司或阶段查找。
+职途有了桌面版。求职资料删错后可以从回收站找回，投递记录多了也可以切换到列表，按公司或阶段查找。
 
 #### 桌面安装与升级
 
@@ -328,7 +328,7 @@ OPENAI_MODEL="qwen3.8-flash"
 - **到期跟进**：只统计活跃流程。优先使用手动设置的下次跟进日期；已投递且未设置下次跟进时，按投递后 7 天作为建议跟进日；笔试 / 测评和面试中使用当前阶段日期。
 - **Offer**：统计已标记为 Offer 的岗位。
 
-### 4. `LUJIE_SETTINGS_SECRET` 是什么？
+### 4. `ZHITU_SETTINGS_SECRET` 是什么？
 
 它是本地加密密钥，用来加密保存到 SQLite 的 API Key。换掉这个值后，旧数据库里已经保存的 API Key 可能无法解密，需要重新在设置页保存。
 
@@ -362,14 +362,14 @@ node -e "require('node:fs').renameSync('data/campus/current.next.json', 'data/ca
 
 #### Docker 运行
 
-把包含 `current.json` 的专用目录以只读方式挂载到容器的 `/app/data/campus`。首次设置时用同一个 SQLite 卷和 `LUJIE_SETTINGS_SECRET` 重新创建容器。
+把包含 `current.json` 的专用目录以只读方式挂载到容器的 `/app/data/campus`。首次设置时用同一个 SQLite 卷和 `ZHITU_SETTINGS_SECRET` 重新创建容器。
 
-- **`docker run`** 在原命令的镜像名之前加上 `--mount "type=bind,source=<自定义目录绝对路径>,target=/app/data/campus,readonly"`，并保留原来的 `-v lujie-data:/data`。
+- **`docker run`** 在原命令的镜像名之前加上 `--mount "type=bind,source=<自定义目录绝对路径>,target=/app/data/campus,readonly"`，并保留原来的 `-v zhitu-data:/data`。
 - **Docker Compose** 把下面的配置保存为 `data/campus/compose.custom.yml`，在项目根目录运行 `docker compose -f docker-compose.yml -f data/campus/compose.custom.yml up -d`。
 
 ```yaml
 services:
-  lujie-careerkit:
+  zhitu-careerkit:
     volumes:
       - type: bind
         source: ./data/campus/custom
@@ -410,7 +410,7 @@ third-party/            第三方许可证说明
 
 ## 许可证
 
-录阶使用 [Apache License 2.0](LICENSE) 开源。第三方声明见 [NOTICE](NOTICE)。
+职途使用 [Apache License 2.0](LICENSE) 开源。第三方声明见 [NOTICE](NOTICE)。
 
 ## 仓库地址
 

@@ -36,7 +36,7 @@ export function createCareerAgent(
   currentDate = chinaDate(),
 ) {
   return new ToolLoopAgent({
-    id: "lujie-career-agent",
+    id: "zhitu-career-agent",
     model: createAiModel(settings),
     temperature: getAiTemperature(settings),
     stopWhen: stepCountIs(8),
@@ -80,13 +80,13 @@ export function createCareerAgent(
     tools: {
       search_campus: tool({
         description:
-          "Search LuJie's read-only campus recruitment catalog with structured filters and five summaries per page, or read a known recruitment record in full using recordId. Use this for discovering campus/internship opportunities, not search_pipeline. Returns exact filter facets, date status, review notes and internal detail links. It never creates Jobs or Application cards, browses external sites, or verifies that recruitment is still open.",
+          "Search Zhitu's read-only campus recruitment catalog with structured filters and five summaries per page, or read a known recruitment record in full using recordId. Use this for discovering campus/internship opportunities, not search_pipeline. Returns exact filter facets, date status, review notes and internal detail links. It never creates Jobs or Application cards, browses external sites, or verifies that recruitment is still open.",
         inputSchema: campusSearchSchema,
         execute: async (input) => searchCampus(input, currentDate),
       }),
       search_pipeline: tool({
         description:
-          "Find records from LuJie's Job table and include each Job's optional Application card. Use jobId for an exact read, keywords for search, and an empty query only when the user asks for recent records. Search before any application-card write or when a later tool needs an exact jobId.",
+          "Find records from Zhitu's Job table and include each Job's optional Application card. Use jobId for an exact read, keywords for search, and an empty query only when the user asks for recent records. Search before any application-card write or when a later tool needs an exact jobId.",
         inputSchema: pipelineSearchSchema,
         execute: async (input) => searchApplicationContext(input),
       }),
@@ -98,7 +98,7 @@ export function createCareerAgent(
       }),
       update_application_card: tool({
         description:
-          "Create or update one application-tracking card. This changes local LuJie data and therefore always requires the user's approval. Search first, never guess IDs, company names, roles, dates, stages, or interview rounds.",
+          "Create or update one application-tracking card. This changes local Zhitu data and therefore always requires the user's approval. Search first, never guess IDs, company names, roles, dates, stages, or interview rounds.",
         inputSchema: applicationChangeSchema,
         needsApproval: true,
         execute: async (input) => applyApplicationChange(input),
@@ -168,7 +168,7 @@ export function createCareerAgent(
       }),
       update_resume_presentation: tool({
         description:
-          "Change only the visual template of one exact saved resume version; preserve every resume fact and section. Use get_resume_context first and ask which LuJie template the user wants if unclear. This updates local data and always requires approval.",
+          "Change only the visual template of one exact saved resume version; preserve every resume fact and section. Use get_resume_context first and ask which Zhitu template the user wants if unclear. This updates local data and always requires approval.",
         inputSchema: updateResumePresentationSchema,
         needsApproval: true,
         execute: async (input) => updateResumePresentation(input),
@@ -254,7 +254,7 @@ function isInterviewTask(value: unknown): value is { task: "preparation" | "simu
 
 function buildInstructions(locale: "zh-CN" | "en", currentDate: string) {
   const language = locale === "en" ? "English" : "Simplified Chinese";
-  return `You are 录阶 Agent, the in-product career assistant for LuJie CareerKit.
+  return `You are 职途 Agent, the in-product career assistant for Zhitu CareerKit.
 
 Current date: ${currentDate}.
 Reply in ${language}. Keep replies concise, concrete, and easy to verify.

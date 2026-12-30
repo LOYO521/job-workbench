@@ -8,12 +8,12 @@ import { cn } from "@/lib/utils";
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 export const metadata: Metadata = {
-  title: "录阶 | LuJie CareerKit",
+  title: "职途 | Zhitu CareerKit",
   description: "从简历到 Offer 的校招实习工作台",
   icons: {
-    icon: "/brand/lujie-mark.svg",
-    shortcut: "/brand/lujie-mark.svg",
-    apple: "/brand/lujie-mark.svg",
+    icon: "/brand/zhitu-mark.svg",
+    shortcut: "/brand/zhitu-mark.svg",
+    apple: "/brand/zhitu-mark.svg",
   },
 };
 

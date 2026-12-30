@@ -85,7 +85,7 @@ export const createMockInterviewSchema = z.object({
 
 export const updateResumePresentationSchema = z.object({
   resumeVersionId: z.string().trim().min(1).describe("Exact resume-version ID returned by get_resume_context."),
-  template: z.enum(TEMPLATES).describe("Exact LuJie template key selected by the user."),
+  template: z.enum(TEMPLATES).describe("Exact Zhitu template key selected by the user."),
 });
 
 export async function createResumeFromExperience(
@@ -134,7 +134,7 @@ export async function createJdTailoredResume(
   const effectiveAnalysis = mergeTailoringAnalysis(analysis, tailored.meta);
 
   const version = await createTailoredVersionForJob({
-    target: existingJob ? { jobId: existingJob.id, expectedJd: existingJob.jd } : { newJob: { company, title, jd, source: "录阶 Agent" } },
+    target: existingJob ? { jobId: existingJob.id, expectedJd: existingJob.jd } : { newJob: { company, title, jd, source: "职途 Agent" } },
     source,
     tailoredContent: tailored.data,
     analysis: effectiveAnalysis,

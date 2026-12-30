@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import type { ThemeConfig } from "@/types/resume";
 
 const themeColorPresets = [
-  { primaryColor: "#111827", accentColor: "#315f92", labelKey: "presets.deep" },
+  { primaryColor: "#111827", accentColor: "#15a56f", labelKey: "presets.deep" },
   { primaryColor: "#1f2937", accentColor: "#64748b", labelKey: "presets.gray" },
   { primaryColor: "#172554", accentColor: "#2563eb", labelKey: "presets.blue" },
   { primaryColor: "#27272a", accentColor: "#a16207", labelKey: "presets.gold" },

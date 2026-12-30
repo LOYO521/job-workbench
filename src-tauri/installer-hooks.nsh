@@ -13,7 +13,7 @@
       !insertmacro RestartManager_EndSession $R0
     ${EndIf}
     ${If} $R9 != 0
-      MessageBox MB_OK|MB_ICONEXCLAMATION "请先保存并关闭录阶，再重新运行安装程序。$\nSave and close LuJie CareerKit, then run this installer again." /SD IDOK
+      MessageBox MB_OK|MB_ICONEXCLAMATION "请先保存并关闭职途，再重新运行安装程序。$\nSave and close Zhitu CareerKit, then run this installer again." /SD IDOK
       SetErrorLevel 2
       Abort
     ${EndIf}
@@ -34,7 +34,7 @@
     Pop $R8
     ${If} $R8 = -1
       SetErrorLevel 2
-      Abort "A newer LuJie CareerKit version is installed. Downgrades are not supported."
+      Abort "A newer Zhitu CareerKit version is installed. Downgrades are not supported."
     ${EndIf}
   ${EndIf}
   !insertmacro RequireAppClosed

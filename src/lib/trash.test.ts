@@ -11,7 +11,7 @@ let repo: typeof import("./repository");
 let trash: typeof import("./trash");
 const previousUrl = process.env.DATABASE_URL;
 beforeAll(async () => {
-  const directory = mkdtempSync(join(tmpdir(), "lujie-trash-"));
+  const directory = mkdtempSync(join(tmpdir(), "zhitu-trash-"));
   const file = join(directory, "test.db");
   writeFileSync(file, "");
   process.env.DATABASE_URL = `file:${file.replaceAll("\\", "/")}`;

@@ -225,7 +225,7 @@ export async function applyApplicationChange(input: ApplicationChangeInput) {
     nextFollowUpAt: input.nextFollowUpAt,
     interviewRound: input.interviewRound as InterviewRound | undefined,
     resumeVersionId: input.resumeVersionId,
-    notes: input.notesToAppend || "由录阶 Agent 创建。",
+    notes: input.notesToAppend || "由职途 Agent 创建。",
   });
   return readApplicationChangeResult(job.id, application.id, "created");
 }

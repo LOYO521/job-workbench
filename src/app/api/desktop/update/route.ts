@@ -19,16 +19,16 @@ const headers = { "Cache-Control": "no-store" };
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  if (!process.env.LUJIE_DESKTOP_SESSION) return new Response(null, { status: 404, headers });
+  if (!process.env.ZHITU_DESKTOP_SESSION) return new Response(null, { status: 404, headers });
 
-  const current = process.env.LUJIE_DESKTOP_VERSION?.match(stableVersion);
+  const current = process.env.ZHITU_DESKTOP_VERSION?.match(stableVersion);
   const packageSuffixes = platformPackages[`${process.platform}-${process.arch}`];
   const noUpdate = () => new Response(null, { status: 204, headers });
   if (!current || !packageSuffixes) return noUpdate();
 
   try {
     const response = await fetch(`https://api.github.com/repos/${repository}/releases/latest`, {
-      headers: { Accept: "application/vnd.github+json", "User-Agent": "LuJie-CareerKit-Desktop" },
+      headers: { Accept: "application/vnd.github+json", "User-Agent": "Zhitu-CareerKit-Desktop" },
       cache: "no-store",
       redirect: "error",
       signal: AbortSignal.timeout(5_000),
@@ -45,7 +45,7 @@ export async function GET() {
     if ((difference.find((part) => part !== 0) ?? 0) <= 0) return noUpdate();
 
     const version = latest[0];
-    const packageName = /^LuJie[ ._-]+CareerKit(?:[ ._-]+Preview)?[ ._-]+(\d+\.\d+\.\d+)[ ._-]+(.+)$/i;
+    const packageName = /^(?:LuJie|Zhitu)[ ._-]+CareerKit(?:[ ._-]+Preview)?[ ._-]+(\d+\.\d+\.\d+)[ ._-]+(.+)$/i;
     if (!assets.some(({ name }) => {
       const match = name.match(packageName);
       return match?.[1] === version && packageSuffixes.includes(match[2]);

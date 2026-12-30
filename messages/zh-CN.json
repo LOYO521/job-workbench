@@ -1,6 +1,6 @@
 {
   "app": {
-    "brandName": "录阶",
+    "brandName": "职途",
     "language": {
       "label": "语言",
       "zh-CN": "中文",
@@ -114,7 +114,7 @@
       "notifications": "跟进提醒",
       "guide": "新手引导",
       "profile": "本地账户",
-      "desktopUpdate": "录阶桌面版 {version} 已发布",
+      "desktopUpdate": "职途桌面版 {version} 已发布",
       "viewDesktopUpdate": "查看新版",
       "dismissDesktopUpdate": "关闭更新提醒"
     },
@@ -160,9 +160,9 @@
       "pipelineSubtitle": "记录投递渠道、当前阶段、面试轮次和跟进日期，把每个岗位从投递到 Offer 的进展集中管理。",
       "interviewSubtitle": "结合所选简历与目标岗位生成模拟问题，完成逐题练习后获得结构化反馈与复盘建议。",
       "defaultSubtitle": "简历到 Offer 的校招实习工作台",
-      "qbankSubtitle": "集中管理面试题：按考点分类、搜索、标记重点，支持批量粘贴导入。",
+      "qbankSubtitle": "按 Docker、K8s、Linux、MySQL、Redis 等领域分组管理面试题：侧栏筛选、搜索、编辑、标记重点，支持从文件自动识别导入。",
       "socialjobsSubtitle": "记录社招岗位：公司性质、甲方、投递状态、面试时间、薪资与联系人，一屏看清进度。",
-      "projectsSubtitle": "归纳项目资料：技术栈标签、角色、亮点与关键数字，面试前一眼复习。"
+      "projectsSubtitle": "归纳项目资料：技术栈标签、角色、亮点与关键数字，并支持上传项目附件（文档 / 图片 / 压缩包）随时预览与下载。"
     },
     "dashboard": {
       "metrics": {
@@ -365,7 +365,7 @@
     "resumePickerDescription": "选择一份作为优化基准 · 共 {count} 份",
     "form": {
       "title": "填写目标 JD",
-      "description": "粘贴完整的公司、岗位名称、岗位职责、任职要求与加分项，录阶会结合所选简历提炼重点并生成匹配版本。",
+      "description": "粘贴完整的公司、岗位名称、岗位职责、任职要求与加分项，职途会结合所选简历提炼重点并生成匹配版本。",
       "jdLabel": "公司 / 岗位 / 职位描述 / 任职要求 / 加分项 *",
       "jdPlaceholder": "请粘贴完整 JD，建议包含公司名称、完整岗位名称、岗位职责、任职要求、加分项与业务方向...",
       "settingsTitle": "优化设置",
@@ -436,7 +436,7 @@
     "setup": {
       "resumePickerDescription": "选择本轮回答所依据的简历 · 共 {count} 份",
       "title": "填写目标 JD",
-      "description": "粘贴完整的公司、岗位名称、岗位职责与任职要求，录阶会结合所选简历生成面试准备资料或模拟问题。",
+      "description": "粘贴完整的公司、岗位名称、岗位职责与任职要求，职途会结合所选简历生成面试准备资料或模拟问题。",
       "jdLabel": "公司 / 岗位 / 职位描述 / 任职要求 / 加分项 *",
       "jdPlaceholder": "请粘贴完整 JD，建议包含公司名称、完整岗位名称、岗位职责、任职要求、加分项与业务场景...",
       "settingsTitle": "面试设置",
@@ -1242,8 +1242,8 @@
     "celebrationAnnouncement": "求职之旅正式开启，祝你顺利拿到心动的 Offer！",
     "steps": {
       "welcome": {
-        "title": "第一次使用录阶？\n先看教程",
-        "description": "录阶会陪你完成从基础简历、岗位匹配、面试准备、投递跟进到收到 Offer 的完整流程。"
+        "title": "第一次使用职途？\n先看教程",
+        "description": "职途会陪你完成从基础简历、岗位匹配、面试准备、投递跟进到收到 Offer 的完整流程。"
       },
       "dashboard": {
         "title": "控制中心是你的求职总览",
@@ -1254,8 +1254,8 @@
         "description": "在设置中选择 AI 服务，填写 API Key，保存后测试连接。你的 Key 会加密保存在本机，不会写入项目代码。"
       },
       "agent": {
-        "title": "用录阶 Agent 直接说出你要做的事",
-        "description": "点击右下角的录阶 Agent，可以检索岗位、投递和脱敏简历，也能在你选择参数并确认后创建简历、生成岗位定制版本、面试资料与模拟面试、切换模板或更新投递卡片。它仍是实验功能，不会删除业务数据。"
+        "title": "用职途 Agent 直接说出你要做的事",
+        "description": "点击右下角的职途 Agent，可以检索岗位、投递和脱敏简历，也能在你选择参数并确认后创建简历、生成岗位定制版本、面试资料与模拟面试、切换模板或更新投递卡片。它仍是实验功能，不会删除业务数据。"
       },
       "resume": {
         "title": "先准备一份基础简历",
@@ -1267,7 +1267,7 @@
       },
       "match": {
         "title": "再针对具体岗位做 JD 匹配",
-        "description": "选择一份简历并粘贴完整 JD，录阶会生成岗位定制简历，同时保留优化前后内容并建立对应岗位档案。"
+        "description": "选择一份简历并粘贴完整 JD，职途会生成岗位定制简历，同时保留优化前后内容并建立对应岗位档案。"
       },
       "interview": {
         "title": "围绕同一个岗位准备面试",
@@ -1275,7 +1275,7 @@
       },
       "pipeline": {
         "title": "用投递跟进记录求职进展",
-        "description": "把岗位更新为待投递、已投递、笔试、面试或 Offer，并记录阶段日期和下次跟进时间。控制中心会据此提醒你。"
+        "description": "把岗位更新为待投递、已投递、笔试、面试或 Offer，并记职途段日期和下次跟进时间。控制中心会据此提醒你。"
       },
       "library": {
         "title": "所有成果会整理到求职资料库",
@@ -1588,10 +1588,10 @@
     "questionNumber": "问题 {number}"
   },
   "agent": {
-    "title": "录阶 Agent",
-    "panelLabel": "录阶 Agent 对话面板",
-    "open": "打开录阶 Agent",
-    "close": "关闭录阶 Agent",
+    "title": "职途 Agent",
+    "panelLabel": "职途 Agent 对话面板",
+    "open": "打开职途 Agent",
+    "close": "关闭职途 Agent",
     "maximize": "全屏显示",
     "restore": "退出全屏",
     "petHint": "今天我们从哪里开始呢？",
@@ -1607,11 +1607,11 @@
     "approvalHint": "写入任何业务数据前都会先让你确认",
     "setup": {
       "title": "先配置 AI 服务",
-      "description": "Agent 会沿用录阶现有的 Provider 与模型设置，不需要额外的 Agent Key。",
+      "description": "Agent 会沿用职途现有的 Provider 与模型设置，不需要额外的 Agent Key。",
       "action": "前往设置"
     },
     "welcome": {
-      "title": "我能帮你处理录阶里的求职信息",
+      "title": "我能帮你处理职途里的求职信息",
       "description": "可以按条件查找校招信息、阅读招聘详情，也能检索简历与岗位，并在你选择参数和确认后生成求职资料或更新投递卡片。",
       "prompt1": "帮我找面向 2027 届、杭州的软件开发校招信息",
       "prompt2": "我今天投了一个岗位，帮我记录",
@@ -1757,6 +1757,13 @@
     "searchPlaceholder": "搜索题目 / 答案 / 标签",
     "starredOnly": "只看到重点",
     "bulkImport": "批量导入",
+    "uploadFile": "上传文件",
+    "uploading": "解析中…",
+    "uploaded": "已识别 {count} 道题",
+    "uploadNote": "已从「{fileName}」识别 {count} 道题，请核对后点击「导入」。",
+    "uploadSourceAi": "已由模型整理，",
+    "uploadSourceLocal": "已按本地规则识别，",
+    "uploadFailed": "题库文件解析失败，请稍后重试。",
     "addQuestion": "新增题目",
     "allCategories": "全部",
     "questionPlaceholder": "题目",
@@ -1767,9 +1774,9 @@
     "save": "保存",
     "cancel": "取消",
     "import": "导入",
-    "bulkHint": "每道题之间空一行；首行是题目，后面是答案。可选行：分类：xxx / 标签：xxx / 来源：xxx",
+    "bulkHint": "每道题之间空一行；首行是题目，后面是答案。可选行：分类：xxx / 标签：xxx / 来源：xxx。也可点「上传文件」从 PDF / Word / TXT / MD / JSON 自动识别题目。",
     "bulkPlaceholder": "1. Docker 的 namespace 有哪几种？\n答案要点：pid, net, ipc, mnt, uts, user, cgroup\n分类：docker\n标签：隔离,基础\n\n2. Dockerfile 分层构建的原理？\n...",
-    "empty": "还没有题目。点「新增题目」或「批量导入」开始。",
+    "empty": "还没有题目。点「新增题目」「批量导入」或「上传文件」开始。",
     "noAnswer": "（暂无答案，点题目可展开后补充）",
     "loadFailed": "加载题库失败",
     "questionRequired": "题目不能为空",
@@ -1780,6 +1787,15 @@
     "deleted": "已删除",
     "delete": "删除",
     "toggleStar": "标记重点",
-    "deleteConfirm": "确认删除这道题？"
+    "deleteConfirm": "确认删除这道题？",
+    "categories": "分类",
+    "categoryGroupCustom": "自定义分类",
+    "categoryCustomOption": "自定义分类…",
+    "categoryCustomPlaceholder": "输入自定义分类，如 monitoring",
+    "editQuestion": "编辑题目",
+    "edit": "编辑",
+    "updated": "已更新",
+    "emptyCategory": "这个分类下还没有题目，点「新增题目」添加第一道题。",
+    "emptySearch": "没有匹配的题目，换个关键词或切换分类试试。"
   }
 }

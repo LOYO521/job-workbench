@@ -59,7 +59,7 @@ jobs:
         shell: pwsh
         run: |
           $installer = Get-ChildItem 'src-tauri/target/release/bundle/nsis/*-setup.exe' | Select-Object -First 1
-          $installDir = Join-Path $env:RUNNER_TEMP 'LuJie Desktop Test'
+          $installDir = Join-Path $env:RUNNER_TEMP 'Zhitu Desktop Test'
           $install = Start-Process -FilePath $installer.FullName -ArgumentList @('/S', "/D=$installDir") -WindowStyle Hidden -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "Installer failed: $($install.ExitCode)" }
           node scripts/desktop-smoke.mjs "$installDir/backend"
@@ -71,7 +71,7 @@ jobs:
           set -euo pipefail
           installers=(src-tauri/target/release/bundle/dmg/*.dmg)
           test "${#installers[@]}" -eq 1
-          mount="$RUNNER_TEMP/lujie-dmg"
+          mount="$RUNNER_TEMP/zhitu-dmg"
           mkdir -p "$mount"
           hdiutil attach -nobrowse -readonly -mountpoint "$mount" "${installers[0]}"
           # The tested processes have exited; macOS may still briefly hold this read-only image.
@@ -89,15 +89,15 @@ jobs:
           images=(src-tauri/target/release/bundle/appimage/*.AppImage)
           test "${#debs[@]}" -eq 1
           test "${#images[@]}" -eq 1
-          dpkg-deb -x "${debs[0]}" "$RUNNER_TEMP/lujie-deb"
-          mapfile -t runtimes < <(find "$RUNNER_TEMP/lujie-deb" -name desktop-runtime.mjs -type f)
+          dpkg-deb -x "${debs[0]}" "$RUNNER_TEMP/zhitu-deb"
+          mapfile -t runtimes < <(find "$RUNNER_TEMP/zhitu-deb" -name desktop-runtime.mjs -type f)
           test "${#runtimes[@]}" -eq 1
           node scripts/desktop-smoke.mjs "$(dirname "${runtimes[0]}")"
           image="$(realpath "${images[0]}")"
           chmod +x "$image"
-          mkdir -p "$RUNNER_TEMP/lujie-appimage"
-          (cd "$RUNNER_TEMP/lujie-appimage" && "$image" --appimage-extract > /dev/null)
-          mapfile -t runtimes < <(find "$RUNNER_TEMP/lujie-appimage" -name desktop-runtime.mjs -type f)
+          mkdir -p "$RUNNER_TEMP/zhitu-appimage"
+          (cd "$RUNNER_TEMP/zhitu-appimage" && "$image" --appimage-extract > /dev/null)
+          mapfile -t runtimes < <(find "$RUNNER_TEMP/zhitu-appimage" -name desktop-runtime.mjs -type f)
           test "${#runtimes[@]}" -eq 1
           node scripts/desktop-smoke.mjs "$(dirname "${runtimes[0]}")"
       - uses: actions/upload-artifact@v4

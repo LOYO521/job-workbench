@@ -74,6 +74,15 @@ export type SocialJobView = {
   updatedAt: string;
 };
 
+export type ProjectAttachmentView = {
+  id: string;
+  projectId: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+  createdAt: string;
+};
+
 export type ProjectView = {
   id: string;
   name: string;
@@ -88,6 +97,7 @@ export type ProjectView = {
   keywords: string;
   link: string;
   sourceDoc: string;
+  attachments: ProjectAttachmentView[];
   createdAt: string;
   updatedAt: string;
 };

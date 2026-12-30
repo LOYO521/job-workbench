@@ -134,12 +134,12 @@ export function ZoomableResumeCanvas({
     <div
       ref={canvasRef}
       className={cn(
-        "relative h-full min-h-0 touch-none overflow-hidden overscroll-contain bg-[#f8fafc]",
+        "relative h-full min-h-0 touch-none overflow-hidden overscroll-contain bg-[#f3fbf7]",
         isPanning ? "cursor-grabbing" : "cursor-grab",
         className,
       )}
       style={{
-        backgroundImage: "radial-gradient(circle at 1px 1px, rgba(100,116,139,0.2) 1px, transparent 0)",
+        backgroundImage: "radial-gradient(circle at 1px 1px, rgba(21,165,111,0.18) 1px, transparent 0)",
         backgroundSize: "24px 24px",
       }}
       title="滚轮缩放，左键/中键拖动画布"

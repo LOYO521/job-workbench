@@ -12,7 +12,7 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: chozzc/lujie-careerkit
+  IMAGE_NAME: chozzc/zhitu-careerkit
 
 jobs:
   build:

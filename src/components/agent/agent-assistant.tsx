@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -15,13 +14,13 @@ import {
   ArrowUp,
   Check,
   ChevronDown,
-  FileText,
   History,
   LoaderCircle,
   Maximize2,
   Minimize2,
   Plus,
   Settings,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -49,7 +48,9 @@ import {
 } from "@/lib/agent/pet-position";
 import { cn } from "@/lib/utils";
 
-const AGENT_PET_POSITION_KEY = "lujie-careerkit:agent-pet-position:v1";
+const AGENT_PET_POSITION_KEY = "zhitu-careerkit:agent-pet-position:v1";
+// 旧品牌前缀的历史键，仅用于升级后保留老用户的悬浮宠物位置。
+const LEGACY_AGENT_PET_POSITION_KEY = "lujie-careerkit:agent-pet-position:v1";
 const AGENT_PET_DRAG_THRESHOLD = 5;
 
 type AgentThreadSummary = {
@@ -113,7 +114,11 @@ export function AgentAssistant({
     const viewport = { width: window.innerWidth, height: window.innerHeight };
     const restoreFrame = requestAnimationFrame(() => {
       try {
-        setPetPosition(parseAgentPetPosition(window.localStorage.getItem(AGENT_PET_POSITION_KEY), viewport));
+        setPetPosition(parseAgentPetPosition(
+          window.localStorage.getItem(AGENT_PET_POSITION_KEY)
+            ?? window.localStorage.getItem(LEGACY_AGENT_PET_POSITION_KEY),
+          viewport,
+        ));
       } catch {
         setPetPosition(clampAgentPetPosition(DEFAULT_AGENT_PET_POSITION, viewport));
       }
@@ -338,10 +343,10 @@ export function AgentAssistant({
             bottom: petPosition.bottom + AGENT_PET_HEIGHT + AGENT_PET_PANEL_GAP,
           }}
           className={cn(
-            "no-print fixed flex flex-col overflow-hidden border border-black/10 bg-background shadow-2xl shadow-black/15",
+            "zhitu-agent-panel no-print fixed flex flex-col overflow-hidden border",
             maximized
               ? "inset-0 z-50 h-dvh w-screen rounded-none"
-              : "z-40 h-[min(640px,calc(100vh-7.75rem))] w-[calc(100vw-2rem)] rounded-2xl sm:w-[420px]",
+              : "z-40 h-[min(640px,calc(100vh-7.75rem))] w-[calc(100vw-2rem)] rounded-[1.35rem] sm:w-[420px]",
           )}
         >
           <header
@@ -352,22 +357,18 @@ export function AgentAssistant({
             onClickCapture={suppressPanelClickAfterDrag}
             style={{ touchAction: maximized ? "auto" : "none" }}
             className={cn(
-              "flex h-14 shrink-0 items-center gap-2 border-b bg-[#f7f5f3] px-3",
+              "zhitu-agent-header flex h-16 shrink-0 items-center gap-2.5 border-b px-3.5",
               maximized ? "cursor-default" : dragSource === "panel" ? "cursor-grabbing" : "cursor-grab",
             )}
           >
-            <Image
-              src="/brand/lujie-agent.svg"
-              alt=""
-              draggable={false}
-              width={38}
-              height={35}
-              className="h-[35px] w-[38px]"
-            />
-            <div className="min-w-0 flex-1 px-1">
-              <span className="block truncate font-semibold">
+            <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/85 shadow-[0_8px_18px_-10px_rgba(9,94,65,0.6)] ring-1 ring-[#b5e7ce] dark:bg-white/10 dark:ring-white/15">
+              <AgentWhale className="h-8 w-8" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-semibold text-[#0f3b2a] dark:text-[#eaf8f0]">
                 {displayThreadTitle(activeThread?.title, t("newConversation"), t("title"))}
               </span>
+              <span className="block truncate text-[11px] font-medium text-[#3d7a60] dark:text-[#9dc4b0]">{t("petHint")}</span>
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -431,11 +432,11 @@ export function AgentAssistant({
             </Button>
           </header>
 
-          {loadError ? <div className="m-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{loadError}</div> : null}
+          {loadError ? <div className="mx-3 mt-3 rounded-xl border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm text-destructive">{loadError}</div> : null}
           {loading && !activeThread ? (
-            <div className="flex flex-1 items-center justify-center text-muted-foreground">
-              <LoaderCircle className="mr-2 size-4 animate-spin" />
-              {t("loading")}
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
+              <span className="zhitu-whale-swim"><AgentWhale className="h-16 w-16" /></span>
+              <span className="flex items-center gap-2"><LoaderCircle className="size-4 animate-spin" />{t("loading")}</span>
             </div>
           ) : activeThread ? (
             aiReady ? (
@@ -454,10 +455,15 @@ export function AgentAssistant({
               />
             ) : (
               <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
-                <Settings className="mb-3 size-8" />
-                <h3 className="font-semibold">{t("setup.title")}</h3>
+                <span className="zhitu-whale-float mb-2">
+                  <AgentWhale className="h-24 w-24 drop-shadow-[0_10px_14px_rgba(15,143,102,0.22)]" />
+                </span>
+                <h3 className="text-[15px] font-semibold">{t("setup.title")}</h3>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">{t("setup.description")}</p>
-                <Button className="mt-5" onClick={onOpenSettings}>{t("setup.action")}</Button>
+                <Button className="mt-5 rounded-full px-5 shadow-[0_10px_20px_-10px_rgba(9,94,65,0.8)]" onClick={onOpenSettings}>
+                  <Settings />
+                  {t("setup.action")}
+                </Button>
               </div>
             )
           ) : null}
@@ -481,21 +487,21 @@ export function AgentAssistant({
           onPointerCancel={finishGroupDrag}
           style={{ touchAction: "none" }}
           className={cn(
-            "lujie-agent-pet-trigger group/pet absolute right-0 bottom-0 h-[75px] w-[82px] border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-4",
+            "zhitu-agent-pet-trigger group/pet absolute right-0 bottom-0 h-[75px] w-[82px] border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-4",
             dragSource === "pet" ? "cursor-grabbing" : "cursor-grab",
           )}
         >
           {!open ? (
-            <span className="pointer-events-none absolute left-1/2 bottom-[calc(100%+5px)] -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-full border border-black/10 bg-background px-3 py-1.5 text-xs font-medium text-foreground opacity-0 shadow-[0_8px_24px_rgba(49,48,48,0.10)] transition-[opacity,transform] duration-200 ease-out group-hover/pet:translate-y-0 group-hover/pet:opacity-100 group-focus-visible/pet:translate-y-0 group-focus-visible/pet:opacity-100">
+            <span className="pointer-events-none absolute left-1/2 bottom-[calc(100%+5px)] -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-full border border-[#bfe6d1] bg-white/95 px-3 py-1.5 text-xs font-medium text-[#14543e] opacity-0 shadow-[0_12px_28px_-14px_rgba(9,94,65,0.5)] transition-[opacity,transform] duration-200 ease-out group-hover/pet:translate-y-0 group-hover/pet:opacity-100 group-focus-visible/pet:translate-y-0 group-focus-visible/pet:opacity-100 dark:border-white/15 dark:bg-[#10261e] dark:text-[#d9f5e8]">
               {t("petHint")}
             </span>
           ) : null}
-          <span ref={petVisualRef} className="block transition-transform duration-150 ease-out">
+          <span ref={petVisualRef} className="relative block transition-transform duration-150 ease-out">
             <span className={cn(
               "block origin-bottom",
-              dragSource ? "lujie-agent-pet-dragging" : loading || agentBusy ? "lujie-agent-pet-thinking" : "lujie-agent-pet-idle",
+              dragSource ? "zhitu-agent-pet-dragging" : loading || agentBusy ? "zhitu-agent-pet-thinking" : "zhitu-agent-pet-idle",
             )}>
-              <AgentPetVisual />
+              <AgentWhale className="h-[75px] w-[82px] drop-shadow-[0_8px_10px_rgba(9,92,63,0.28)]" />
             </span>
           </span>
         </button>
@@ -513,23 +519,64 @@ export function AgentAssistant({
   );
 }
 
-function AgentPetVisual() {
+function AgentWhale({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 120 110"
-      aria-hidden="true"
-      className="h-[75px] w-[82px] overflow-visible drop-shadow-[0_8px_8px_rgba(0,0,0,0.16)]"
-    >
-      <path d="M25 28C25 17 34 10 45 10h31l20 20v48c0 15-12 24-29 24H48c-17 0-28-9-28-24V39c0-4 2-8 5-11Z" fill="#fff" stroke="#191919" strokeWidth="4" strokeLinejoin="round" />
-      <path d="M76 10v16c0 7 5 11 12 11h8" fill="#f4f1ef" stroke="#191919" strokeWidth="4" strokeLinejoin="round" />
-      <path d="M19 53c-8 1-11 8-8 14 2 4 6 5 10 4" fill="none" stroke="#191919" strokeWidth="4" strokeLinecap="round" />
-      <path className="lujie-agent-pet-wave-arm" d="M97 54c9 0 13 7 10 14-2 4-6 6-10 4" fill="none" stroke="#191919" strokeWidth="4" strokeLinecap="round" />
-      <circle cx="48" cy="53" r="3.2" fill="#191919" />
-      <circle cx="72" cy="53" r="3.2" fill="#191919" />
-      <path d="M55 64c3 3 7 3 10 0" fill="none" stroke="#191919" strokeWidth="3.5" strokeLinecap="round" />
-      <path d="M43 78h34" stroke="#f59e0b" strokeWidth="5" strokeLinecap="round" />
-      <path d="M48 87h24" stroke="#13a06f" strokeWidth="5" strokeLinecap="round" />
-      <path d="M38 101c3-5 9-6 14-2M68 99c5-3 11-2 14 2" fill="none" stroke="#191919" strokeWidth="4" strokeLinecap="round" />
+    <svg viewBox="0 0 128 112" aria-hidden="true" className={cn("select-none overflow-visible", className)}>
+      {/* 水柱 */}
+      <g className="zhitu-whale-spout" fill="none" stroke="#6fd9b1" strokeWidth="3" strokeLinecap="round">
+        <path d="M40 26c-2-6-1-11 2-15" />
+        <path d="M40 26c0-6 3-11 8-13" />
+        <path d="M40 26c-4-4-7-8-6-13" />
+      </g>
+      {/* 气泡 */}
+      <circle className="zhitu-whale-bubble" cx="22" cy="40" r="3.4" fill="#8fe4c2" />
+      <circle className="zhitu-whale-bubble zhitu-whale-bubble-b" cx="14" cy="32" r="2.4" fill="#b3efd7" />
+      <circle className="zhitu-whale-bubble zhitu-whale-bubble-c" cx="28" cy="26" r="2.1" fill="#a8ecd1" />
+      {/* 尾巴 */}
+      <path
+        className="zhitu-whale-tail"
+        d="M90 50c7-2 12-8 15-15 4 5 5 12 2 18 5 1 9 4 12 9-7 1-14 0-20-4-2 4-5 7-9 10 2-6 2-12 0-18Z"
+        fill="#1fae7e"
+        stroke="#0b6e50"
+        strokeWidth="2.6"
+        strokeLinejoin="round"
+      />
+      {/* 身体 */}
+      <path
+        d="M12 64c0-19 16-33 40-33 21 0 37 10 43 27 1 4 1 8 0 12-6 16-22 25-43 25-24 0-40-10-40-31Z"
+        fill="#2bbd8b"
+        stroke="#0b6e50"
+        strokeWidth="2.8"
+        strokeLinejoin="round"
+      />
+      {/* 腹部 */}
+      <path
+        d="M22 78c6 10 18 15 33 15 19 0 34-7 40-19-10 8-24 12-39 12-14 0-26-3-34-8Z"
+        fill="#f1fdf8"
+        opacity="0.95"
+      />
+      {/* 腹部纹路 */}
+      <g fill="none" stroke="#9fe4c8" strokeWidth="2" strokeLinecap="round">
+        <path d="M46 87c2 1.6 5 2.4 8 2.6" />
+        <path d="M58 87c2 1 4 1.5 7 1.6" />
+      </g>
+      {/* 胸鳍 */}
+      <path
+        className="zhitu-whale-fin"
+        d="M42 80c5-5 12-6 18-4-3 6-8 10-15 11-1.5-2-2.5-4.5-3-7Z"
+        fill="#1a9c70"
+        stroke="#0b6e50"
+        strokeWidth="2.4"
+        strokeLinejoin="round"
+      />
+      {/* 高光 */}
+      <ellipse cx="44" cy="43" rx="13" ry="5" fill="#ffffff" opacity="0.28" transform="rotate(-14 44 43)" />
+      {/* 眼睛 */}
+      <circle cx="36" cy="56" r="4.4" fill="#0c2b20" />
+      <circle cx="37.6" cy="54.4" r="1.5" fill="#ffffff" />
+      {/* 腮红与微笑 */}
+      <ellipse cx="24" cy="67" rx="4.6" ry="2.7" fill="#ffb3a6" opacity="0.7" />
+      <path d="M31 68c2.6 3.2 6.4 3.2 9 0" fill="none" stroke="#0c2b20" strokeWidth="2.4" strokeLinecap="round" />
     </svg>
   );
 }
@@ -640,32 +687,39 @@ function AgentConversation({
       <ScrollArea className="min-h-0 flex-1">
         <div className="space-y-4 px-4 py-4">
           {messages.length === 0 ? (
-            <div className="rounded-xl border bg-[#faf9f8] p-4">
-              <div className="flex items-center gap-2 font-semibold">
-                <FileText className="size-4" />
-                {t("welcome.title")}
-              </div>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">{t("welcome.description")}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {[t("welcome.prompt1"), t("welcome.prompt2"), t("welcome.prompt3")].map((prompt) => (
-                  <button
-                    key={prompt}
-                    type="button"
-                    className="rounded-full border bg-background px-3 py-1.5 text-left text-xs hover:bg-muted"
-                    onClick={() => setInput(prompt)}
-                  >
-                    {prompt}
-                  </button>
-                ))}
+            <div className="zhitu-agent-welcome relative overflow-hidden rounded-2xl border p-4 text-center">
+              <span aria-hidden="true" className="pointer-events-none absolute -left-10 -top-12 size-32 rounded-full bg-[#bdeed6]/70 blur-2xl" />
+              <span aria-hidden="true" className="pointer-events-none absolute -right-8 top-10 size-24 rounded-full bg-[#c9f3e1]/70 blur-2xl" />
+              <div className="relative flex flex-col items-center">
+                <span className="zhitu-whale-float">
+                  <AgentWhale className="h-28 w-28 drop-shadow-[0_12px_16px_rgba(15,143,102,0.24)]" />
+                </span>
+                <div className="mt-1 flex items-center gap-1.5 text-[15px] font-semibold text-[#0f3b2a] dark:text-[#eaf8f0]">
+                  <Sparkles className="size-4 text-primary" />
+                  {t("welcome.title")}
+                </div>
+                <p className="mt-2 max-w-xs text-sm leading-6 text-muted-foreground">{t("welcome.description")}</p>
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
+                  {[t("welcome.prompt1"), t("welcome.prompt2"), t("welcome.prompt3")].map((prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      className="zhitu-agent-prompt-chip rounded-full border px-3 py-1.5 text-left text-xs leading-5"
+                      onClick={() => setInput(prompt)}
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           ) : null}
 
           {messages.filter(hasVisibleAgentMessageContent).map((message) => (
-            <div key={message.id} className={cn("flex", message.role === "user" ? "justify-end" : "justify-start")}>
+            <div key={message.id} className={cn("zhitu-msg-in flex", message.role === "user" ? "justify-end" : "justify-start")}>
               <div className={cn(
                 "max-w-[88%] space-y-2 text-sm leading-6",
-                message.role === "user" ? "rounded-2xl rounded-br-md bg-primary px-3 py-2 text-primary-foreground" : "w-full",
+                message.role === "user" ? "zhitu-agent-user-bubble rounded-2xl rounded-br-md px-3.5 py-2 text-white" : "w-full",
               )}>
                 {message.parts.map((part, index) => {
                   if (part.type === "text") {
@@ -674,12 +728,13 @@ function AgentConversation({
                       return <p key={`${message.id}-${index}`} className="whitespace-pre-wrap">{part.text}</p>;
                     }
                     return (
-                      <MessageResponse
-                        key={`${message.id}-${index}`}
-                        className="min-w-0 break-words [&_a]:break-all [&_a]:underline [&_li]:my-1 [&_p]:my-2"
-                      >
-                        {part.text}
-                      </MessageResponse>
+                      <div key={`${message.id}-${index}`} className="zhitu-agent-assistant-bubble rounded-2xl rounded-bl-md px-3.5 py-2.5">
+                        <MessageResponse
+                          className="min-w-0 break-words [&_a]:break-all [&_a]:underline [&_li]:my-1 [&_p]:my-2"
+                        >
+                          {part.text}
+                        </MessageResponse>
+                      </div>
                     );
                   }
                   if (part.type === "tool-search_pipeline") {
@@ -767,9 +822,11 @@ function AgentConversation({
           ))}
 
           {busy ? (
-            <div role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-muted-foreground">
-              <LoaderCircle className="size-4 animate-spin" />
-              {t("thinking")}
+            <div role="status" aria-live="polite" className="zhitu-msg-in flex items-center gap-2.5 text-sm text-muted-foreground">
+              <span className="zhitu-whale-swim grid h-9 w-9 place-items-center rounded-full bg-[#e4f8ee] ring-1 ring-[#c4ecd8] dark:bg-white/10 dark:ring-white/10">
+                <AgentWhale className="h-7 w-7" />
+              </span>
+              <span className="font-medium text-[#215c46] dark:text-[#cdeeda]">{t("thinking")}</span>
             </div>
           ) : null}
           {error ? (
@@ -786,8 +843,8 @@ function AgentConversation({
         </div>
       </ScrollArea>
 
-      <div className="shrink-0 border-t bg-background p-3">
-        <div className="flex items-end gap-2 rounded-xl border bg-[#faf9f8] p-2 focus-within:border-black/30 focus-within:ring-2 focus-within:ring-black/5">
+      <div className="zhitu-agent-composer shrink-0 border-t p-3">
+        <div className="zhitu-agent-input flex items-end gap-2 rounded-2xl border p-2">
           <SpeechTextarea
             value={input}
             onValueChange={setInput}
@@ -807,9 +864,9 @@ function AgentConversation({
             className="max-h-28 min-h-9 resize-none border-0 bg-transparent py-1.5 pl-1 shadow-none focus-visible:ring-0"
           />
           {busy ? (
-            <Button size="icon" variant="outline" aria-label={t("stop")} onClick={stop}><X /></Button>
+            <Button size="icon" variant="outline" className="rounded-xl" aria-label={t("stop")} onClick={stop}><X /></Button>
           ) : (
-            <Button size="icon" aria-label={t("send")} disabled={!input.trim()} onClick={submit}><ArrowUp /></Button>
+            <Button size="icon" className="zhitu-agent-send rounded-xl text-white" aria-label={t("send")} disabled={!input.trim()} onClick={submit}><ArrowUp /></Button>
           )}
         </div>
         <p className="mt-2 text-center text-[11px] text-muted-foreground">{t("approvalHint")}</p>
@@ -922,7 +979,7 @@ function JdOptimizationConfiguration({
     "highlightMatchedSkills",
   ];
   return (
-    <div className="rounded-xl border bg-[#faf9f8] p-3 text-foreground">
+    <div className="rounded-xl border bg-[#f3fbf7] p-3 text-foreground">
       <p className="font-semibold">{t("configuration.jdTitle")}</p>
       <p className="mt-1 text-xs text-muted-foreground">{input.resumeName} → {input.jobName}</p>
       <p className="mt-2 text-xs leading-5 text-muted-foreground">{input.reason}</p>
@@ -937,7 +994,7 @@ function JdOptimizationConfiguration({
               disabled={submitted || disabled}
               className={cn(
                 "h-full min-h-28 rounded-lg border px-3 py-2.5 text-left text-xs transition",
-                selected ? "border-black bg-background shadow-sm" : "border-black/10 bg-transparent text-muted-foreground",
+                selected ? "border-primary bg-background shadow-sm" : "border-black/10 bg-transparent text-muted-foreground",
               )}
               onClick={() => setPreferences((current) => ({ ...current, [option]: !current[option] }))}
             >
@@ -996,7 +1053,7 @@ function InterviewConfiguration({
 
   const modes: InterviewMode[] = ["comprehensive", "project", "behavioral", "hr"];
   return (
-    <div className="rounded-xl border bg-[#faf9f8] p-3 text-foreground">
+    <div className="rounded-xl border bg-[#f3fbf7] p-3 text-foreground">
       <p className="font-semibold">
         {input.task === "simulation" ? t("configuration.simulationTitle") : t("configuration.preparationTitle")}
       </p>
@@ -1011,7 +1068,7 @@ function InterviewConfiguration({
             disabled={submitted || disabled}
             className={cn(
               "h-full min-h-28 rounded-lg border px-3 py-2.5 text-left text-xs transition",
-              mode === option ? "border-black bg-background shadow-sm" : "border-black/10 bg-transparent text-muted-foreground",
+              mode === option ? "border-primary bg-background shadow-sm" : "border-black/10 bg-transparent text-muted-foreground",
             )}
             onClick={() => setMode(option)}
           >

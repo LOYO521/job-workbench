@@ -14,8 +14,8 @@ function release(tag = "v0.10.0", name = `LuJie CareerKit Preview_0.10.0_${suffi
 }
 
 beforeEach(() => {
-  vi.stubEnv("LUJIE_DESKTOP_SESSION", "desktop-test");
-  vi.stubEnv("LUJIE_DESKTOP_VERSION", "0.9.9");
+  vi.stubEnv("ZHITU_DESKTOP_SESSION", "desktop-test");
+  vi.stubEnv("ZHITU_DESKTOP_VERSION", "0.9.9");
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -26,6 +26,8 @@ it.skipIf(!suffix).each([
   `LuJie CareerKit Preview_0.10.0_${suffix}`,
   `LuJie.CareerKit.Preview_0.10.0_${suffix}`,
   `LuJie-CareerKit_0.10.0_${suffix}`,
+  `Zhitu CareerKit Preview_0.10.0_${suffix}`,
+  `Zhitu-CareerKit_0.10.0_${suffix}`,
 ])("reports the newer release with %s", async (name) => {
   const fetchMock = vi.fn(async () => Response.json(release("v0.10.0", name)));
   vi.stubGlobal("fetch", fetchMock);
@@ -60,7 +62,7 @@ it("fails quietly when GitHub is unavailable", async () => {
 });
 
 it("keeps web hosting from checking GitHub", async () => {
-  vi.stubEnv("LUJIE_DESKTOP_SESSION", "");
+  vi.stubEnv("ZHITU_DESKTOP_SESSION", "");
   const fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
   expect((await GET()).status).toBe(404);

@@ -978,17 +978,17 @@ export function PreparationScreen({
             <div className="h-[22rem] w-full">
               <ResponsiveContainer width="100%" height="100%" minWidth={220}>
                 <RadarChart data={capabilityData} margin={{ top: 24, right: 40, bottom: 24, left: 40 }}>
-                  <PolarGrid stroke="#D8DDE5" />
-                  <PolarAngleAxis dataKey="label" tick={{ fill: "#4B5563", fontSize: 12 }} />
-                  <RechartsTooltip contentStyle={{ borderRadius: 8, border: "1px solid #D8DDE5", fontSize: 12 }} />
-                  <Radar name={t("preparation.jdRequirement")} dataKey="requirement" stroke="#315F92" fill="#315F92" fillOpacity={0.18} strokeWidth={2} />
-                  <Radar name={t("preparation.resumeEvidenceLevel")} dataKey="evidence" stroke="#7A9B7A" fill="#9CB69C" fillOpacity={0.28} strokeWidth={2} />
+                  <PolarGrid stroke="#D3EFE0" />
+                  <PolarAngleAxis dataKey="label" tick={{ fill: "#4C6A5C", fontSize: 12 }} />
+                  <RechartsTooltip contentStyle={{ borderRadius: 8, border: "1px solid #D3EFE0", fontSize: 12 }} />
+                  <Radar name={t("preparation.jdRequirement")} dataKey="requirement" stroke="#15A56F" fill="#15A56F" fillOpacity={0.18} strokeWidth={2} />
+                  <Radar name={t("preparation.resumeEvidenceLevel")} dataKey="evidence" stroke="#7FD6B0" fill="#A8E5C9" fillOpacity={0.28} strokeWidth={2} />
                 </RadarChart>
               </ResponsiveContainer>
             </div>
             <div className="flex flex-wrap justify-center gap-5 text-xs text-muted-foreground">
-              <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-[#315F92]" />{t("preparation.jdRequirement")}</span>
-              <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-[#9CB69C]" />{t("preparation.resumeEvidenceLevel")}</span>
+              <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-[#15A56F]" />{t("preparation.jdRequirement")}</span>
+              <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-[#A8E5C9]" />{t("preparation.resumeEvidenceLevel")}</span>
             </div>
             <p className="mx-auto mt-4 max-w-2xl text-center text-xs leading-5 text-muted-foreground">{t("preparation.capabilityNote")}</p>
           </div>

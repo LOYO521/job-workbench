@@ -1442,7 +1442,7 @@ function getExportTitle(resume: Resume) {
 
 function sanitizeFileName(value: string) {
   const sanitized = value.replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim();
-  return sanitized || "录阶简历";
+  return sanitized || "职途简历";
 }
 
 function downloadBlob(blob: Blob, fileName: string) {

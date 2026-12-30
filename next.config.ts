@@ -4,7 +4,7 @@ import createNextIntlPlugin from "next-intl/plugin";
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   serverExternalPackages: ["pdf-parse"],
-  ...(process.env.LUJIE_DESKTOP_BUILD === "1" ? {
+  ...(process.env.ZHITU_DESKTOP_BUILD === "1" ? {
     output: "standalone",
     outputFileTracingRoot: process.cwd(),
     turbopack: { root: process.cwd() },

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { parseJsonRequest } from "@/lib/api-request";
 import { prisma } from "@/lib/db";
+import { normalizeQuestionCategory } from "@/lib/question-categories";
 
 const itemSchema = z.object({
   question: z.string().trim().min(1),
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
           data: {
             question: item.question,
             answer: item.answer ?? "",
-            category: item.category ?? "general",
+            category: normalizeQuestionCategory(item.category, "general"),
             tags: item.tags ?? "",
             source: item.source ?? "manual",
             starred: item.starred ?? false,
@@ -55,7 +56,7 @@ export async function POST(request: Request) {
     data: {
       question: single.data.question,
       answer: single.data.answer ?? "",
-      category: single.data.category ?? "general",
+      category: normalizeQuestionCategory(single.data.category, "general"),
       tags: single.data.tags ?? "",
       source: single.data.source ?? "manual",
       starred: single.data.starred ?? false,

@@ -29,7 +29,7 @@ use windows_sys::Win32::{
     UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL},
 };
 
-const TITLE: &str = "录阶 LuJie CareerKit · 桌面预览版";
+const TITLE: &str = "职途 Zhitu CareerKit · 桌面预览版";
 const ORIGIN: &str = "http://127.0.0.1:43187";
 
 #[derive(Default)]
@@ -162,8 +162,8 @@ fn start_backend(app: &tauri::AppHandle, data: PathBuf) -> Result<(), Box<dyn st
     command
         .arg(backend_dir.join("desktop-runtime.mjs"))
         .current_dir(&backend_dir)
-        .env("LUJIE_DESKTOP_DATA_DIR", &data)
-        .env("LUJIE_DESKTOP_VERSION", app.package_info().version.to_string())
+        .env("ZHITU_DESKTOP_DATA_DIR", &data)
+        .env("ZHITU_DESKTOP_VERSION", app.package_info().version.to_string())
         .env("PORT", "43187")
         .env_remove("NODE_OPTIONS")
         .env_remove("NODE_PATH")
@@ -201,7 +201,7 @@ fn start_backend(app: &tauri::AppHandle, data: PathBuf) -> Result<(), Box<dyn st
         let mut log = log;
         let mut ready = false;
         for line in BufReader::new(stdout).lines().map_while(Result::ok) {
-            if let Some(url) = line.strip_prefix("LUJIE_READY ") {
+            if let Some(url) = line.strip_prefix("ZHITU_READY ") {
                 ready = true;
                 let _ = sender.send(url.to_owned());
             } else {
@@ -210,7 +210,7 @@ fn start_backend(app: &tauri::AppHandle, data: PathBuf) -> Result<(), Box<dyn st
         }
         if ready {
             if let Some(window) = monitor_app.get_webview_window("main") {
-                let _ = window.eval("document.body.textContent='本地服务已停止，请关闭并重新打开录阶。Local service stopped; please restart LuJie.'");
+                let _ = window.eval("document.body.textContent='本地服务已停止，请关闭并重新打开职途。Local service stopped; please restart Zhitu.'");
             }
         }
     });
@@ -248,7 +248,7 @@ fn main() {
         }))
         .manage(StartupError::default())
         .setup(|app| {
-            let data = std::env::var_os("LUJIE_DESKTOP_DATA_DIR")
+            let data = std::env::var_os("ZHITU_DESKTOP_DATA_DIR")
                 .map(PathBuf::from)
                 .unwrap_or(app.path().app_local_data_dir()?);
             let window =
@@ -288,7 +288,7 @@ fn main() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("Unable to initialize LuJie desktop")
+        .expect("Unable to initialize Zhitu desktop")
         .run(|app, event| {
             // Cmd+Q / the application menu must go through the same JS save guard as window close.
             if let tauri::RunEvent::ExitRequested { api, .. } = &event {

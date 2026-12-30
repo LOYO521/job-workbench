@@ -28,7 +28,7 @@ function run(script, args, env = {}) {
 
 run("node_modules/prisma/build/index.js", ["generate"]);
 run("node_modules/next/dist/bin/next", ["build"], {
-  LUJIE_DESKTOP_BUILD: "1",
+  ZHITU_DESKTOP_BUILD: "1",
   DATABASE_URL: `file:${path.join(cache, "build-only.db").replaceAll("\\", "/")}`,
   NEXT_TELEMETRY_DISABLED: "1",
 });
@@ -48,7 +48,7 @@ cpSync(path.join(root, ".next", "static"), path.join(backend, ".next", "static")
 cpSync(path.join(root, "public"), path.join(backend, "public"), {
   ...copyOptions,
   // Only README media is excluded; runtime brand SVGs and other assets remain.
-  filter: (source) => !/^(?:images(?:\/|$)|brand\/lujie-(?:promo\..*\.mp4|(?:cover_16x9|video-poster)(?:\.en)?\.png)$)/.test(path.relative(path.join(root, "public"), source).replaceAll("\\", "/")),
+  filter: (source) => !/^(?:images(?:\/|$)|brand\/zhitu-(?:promo\..*\.mp4|(?:cover_16x9|video-poster)(?:\.en)?\.png)$)/.test(path.relative(path.join(root, "public"), source).replaceAll("\\", "/")),
 });
 // Copy only the reviewed public catalog, never intake files or source archives.
 const catalog = readFileSync(path.join(root, "data", "campus", "current.json"), "utf8");

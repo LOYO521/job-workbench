@@ -58,7 +58,7 @@ export function AppTopbar({
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 lg:hidden">
           <div className="flex items-center gap-2">
-            <Image src="/brand/lujie-mark.svg" alt="" width={28} height={28} className="shrink-0" priority />
+            <Image src="/brand/zhitu-mark.svg" alt="" width={28} height={28} className="shrink-0" priority />
             <span className="font-serif text-xl font-semibold text-primary">{t("brandName")}</span>
           </div>
           <select

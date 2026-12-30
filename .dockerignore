@@ -25,14 +25,14 @@ build
 
 *.log
 *.tsbuildinfo
-.lujie
+.zhitu
 .backup
 .backups
 backups
 exports
 output
 outputs
-lujie-ppt
+zhitu-ppt
 data/campus/*
 !data/campus/current.json
 .superpowers
