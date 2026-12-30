@@ -1,10 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, Plus, Search, Trash2 } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { ChevronDown, ChevronUp, LoaderCircle, Plus, Search, Trash2, Upload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import {
+  buildUploadedProjectDraft,
+  PROJECT_UPLOAD_ACCEPT,
+  type ProjectImportFields,
+} from "@/lib/project-upload";
 import type { ProjectView } from "@/components/app/types";
 
 type Props = {
@@ -13,20 +18,7 @@ type Props = {
   onStatus?: (message: string) => void;
 };
 
-type Draft = {
-  name: string;
-  company: string;
-  summary: string;
-  role: string;
-  period: string;
-  techStack: string;
-  description: string;
-  highlights: string;
-  metrics: string;
-  keywords: string;
-  link: string;
-  sourceDoc: string;
-};
+type Draft = ProjectImportFields;
 
 const EMPTY_DRAFT: Draft = {
   name: "",
@@ -61,6 +53,10 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const uploadScopeRef = useRef<"new" | "draft">("new");
+  const [uploading, setUploading] = useState(false);
+  const [uploadNote, setUploadNote] = useState("");
 
   const techCounts = useMemo(() => {
     const map = new Map<string, number>();
@@ -109,6 +105,41 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
     };
   }
 
+  function openUpload(scope: "new" | "draft") {
+    if (busy || uploading) return;
+    uploadScopeRef.current = scope;
+    fileInputRef.current?.click();
+  }
+
+  async function handleUploadFile(file: File | null) {
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    if (!file) return;
+    setUploading(true);
+    setError("");
+    setUploadNote("");
+    try {
+      const uploaded = await buildUploadedProjectDraft(file);
+      setDraft(uploaded.project);
+      if (uploadScopeRef.current === "new") {
+        setEditingId(null);
+        setCreating(true);
+      }
+      const sourceLabel = uploaded.source === "ai"
+        ? "已由模型归纳，"
+        : uploaded.source === "local-json"
+          ? "已按 JSON 字段识别，"
+          : "已按本地文本提取，";
+      setUploadNote(
+        `已从「${file.name}」${sourceLabel}请核对后保存。${uploaded.message ? ` ${uploaded.message}` : ""}`,
+      );
+      onStatus?.("已解析文件，请核对后保存");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "文件解析失败");
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function createItem() {
     if (!draft.name.trim()) {
       setError("项目名称不能为空");
@@ -126,6 +157,7 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
       await refreshItems();
       setDraft(EMPTY_DRAFT);
       setCreating(false);
+      setUploadNote("");
       onStatus?.("已保存");
     } catch (err) {
       setError(err instanceof Error ? err.message : "保存失败");
@@ -146,6 +178,7 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
       if (!response.ok) throw new Error("保存失败");
       await refreshItems();
       setEditingId(null);
+      setUploadNote("");
       onStatus?.("已更新");
     } catch (err) {
       setError(err instanceof Error ? err.message : "保存失败");
@@ -172,6 +205,7 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
   function startEdit(item: ProjectView) {
     setEditingId(item.id);
     setCreating(false);
+    setUploadNote("");
     setDraft({
       name: item.name,
       company: item.company,
@@ -190,6 +224,20 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
 
   const draftForm = (
     <div className="mb-4 space-y-2 rounded-md border border-line p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={busy || uploading}
+          onClick={() => openUpload("draft")}
+        >
+          {uploading ? <LoaderCircle className="size-4 animate-spin" /> : <Upload className="size-4" />}
+          {uploading ? "解析中…" : "从文件填充"}
+        </Button>
+        <span className="text-xs text-muted-foreground">
+          支持 PDF、Word、TXT、MD、JSON，解析后请核对字段
+        </span>
+      </div>
       <div className="grid gap-2 sm:grid-cols-2">
         <input
           value={draft.name}
@@ -285,6 +333,7 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
             setCreating(false);
             setEditingId(null);
             setDraft(EMPTY_DRAFT);
+            setUploadNote("");
           }}
         >
           取消
@@ -305,11 +354,38 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
             className="h-9 w-64 rounded-md border border-line bg-background pl-8 pr-2 text-sm outline-none focus:border-primary"
           />
         </div>
-        <Button size="sm" onClick={() => setCreating((v) => !v)}>
-          <Plus className="size-4" />
-          新增项目
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy || uploading}
+            onClick={() => openUpload("new")}
+          >
+            {uploading ? <LoaderCircle className="size-4 animate-spin" /> : <Upload className="size-4" />}
+            {uploading ? "解析中…" : "上传文件"}
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => {
+              setCreating((v) => !v);
+              setUploadNote("");
+            }}
+          >
+            <Plus className="size-4" />
+            新增项目
+          </Button>
+        </div>
       </div>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={PROJECT_UPLOAD_ACCEPT}
+        className="hidden"
+        onChange={(event) => {
+          void handleUploadFile(event.target.files?.[0] ?? null);
+        }}
+      />
 
       <div className="mb-4 flex flex-wrap gap-2">
         <button
@@ -346,13 +422,18 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
           {error}
         </p>
       ) : null}
+      {(creating || editingId) && uploadNote ? (
+        <p role="status" className="mb-3 text-xs text-muted-foreground">
+          {uploadNote}
+        </p>
+      ) : null}
 
       {creating ? draftForm : null}
       {editingId ? draftForm : null}
 
       {!filtered.length ? (
         <p className="py-10 text-center text-sm text-muted-foreground">
-          还没有项目。点「新增项目」开始，或告诉我你的资料我来帮你归纳。
+          还没有项目。点「新增项目」手动录入，或「上传文件」从本地资料自动整理。
         </p>
       ) : (
         <ul className="divide-y divide-line">
