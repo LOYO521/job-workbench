@@ -408,3 +408,8 @@ third-party/            第三方许可证说明
 ## 许可证
 
 录阶使用 [Apache License 2.0](LICENSE) 开源。第三方声明见 [NOTICE](NOTICE)。
+
+## 仓库地址
+
+- GitHub：https://github.com/LOYO521/job-workbench
+- Gitee：https://gitee.com/topyy/job-workbench
