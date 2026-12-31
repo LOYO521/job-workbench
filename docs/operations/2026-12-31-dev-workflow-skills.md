@@ -51,11 +51,12 @@
 
 ## 版本与推送
 
-- 提交：未提交（用户本次只要求形成技能与记录机制，未要求提交）
-- 推送：未推送（同上；双推流程已写入 `dual-remote-push` 技能，待用户明确要求时执行）
-- 双远端校验：未执行
+- 提交：`3336fd62011923a29dec191f33a32c027341b61a` `docs: 沉淀本地开发、测试验证与双远端推送技能及操作记录`（14 files changed，905 insertions；包含本记录、`2026-12-31-dual-push-and-deploy.md` 初稿与 4 个技能目录）
+- 推送：`git push origin main` 退出码 0，输出 `bd00b15..3336fd6  main -> main`，同时推往 Gitee 与 GitHub 两个 push URL
+- 双远端校验：`git ls-remote origin refs/heads/main` 与 `git ls-remote github refs/heads/main` 均为 `3336fd62011923a29dec191f33a32c027341b61a`，与本地 HEAD 一致
+- 说明：本次提交在后续“双推至代码仓库并线上部署”任务中推送；同次推送前还提交了功能改动 `c149c3d82623698533b5727e02771032d1d84d39`。
 
 ## 遗留问题与后续
 
 - 后续每次任务按 `operation-log` 在 `docs/operations/` 新建/更新记录；本地修改按 `local-dev-workflow` 与 `local-test-verify` 执行。
-- 需要把本次新增技能与既有未提交改动提交并双推时，按 `dual-remote-push` 流程仅暂存对应文件后执行，并回填 commit SHA 与 Gitee/GitHub 校验结果。
+- 在 `c149c3d` 提交前修复了 `src/app/api/agent/chat/route.test.ts` 的旧上下文预算夹具（`repeat(5_000)` → `repeat(10_000)`），并同步更新本任务新建的 `local-test-verify` 技能与 `references/verification-matrix.md`，将已知基线改为“无既有失败”；该改动含在 `c149c3d` 中。
