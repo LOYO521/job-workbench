@@ -1,0 +1,4 @@
+interface:
+  display_name: "双远端提交与推送"
+  short_description: "验证后只提交本次范围，同步推送 Gitee 与 GitHub 并校验两端一致"
+  default_prompt: "使用 $dual-remote-push 按流程提交并双推本次变更。"

@@ -1,0 +1,4 @@
+interface:
+  display_name: "本地测试与验证"
+  short_description: "宣称完成或推送前运行新鲜验证并保留证据"
+  default_prompt: "使用 $local-test-verify 验证本次改动并记录证据。"

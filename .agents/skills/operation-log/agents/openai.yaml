@@ -1,0 +1,4 @@
+interface:
+  display_name: "操作记录与可追溯"
+  short_description: "每次开发、测试与推送都落盘记录，保留证据链"
+  default_prompt: "使用 $operation-log 为本次任务建立并维护可追溯记录。"
