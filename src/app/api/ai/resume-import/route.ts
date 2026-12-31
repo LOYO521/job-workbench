@@ -2,7 +2,7 @@ import { Buffer } from "node:buffer";
 
 import { parseResumeImagesWithAi, parseResumeTextWithAi, parseResumeWithQwenDoc } from "@/lib/ai/resume-import";
 import { getEffectiveAiRuntimeSettings } from "@/lib/repository";
-import { extractPdfText, extractWordText, renderScannedResumePages } from "@/lib/resume-file-parsers";
+import { extractPdfText, extractWordText, renderScannedPdfPages } from "@/lib/resume-file-parsers";
 import { normalizeResumeContent, resumeContentFromText, isResumeContentLike } from "@/lib/resume-content";
 import { getResumeUploadKind } from "@/lib/resume-upload";
 
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
       }
       try {
         const buffer = Buffer.from(await file.arrayBuffer());
-        const images = kind === "pdf" ? await renderScannedResumePages(buffer) : [buffer];
+        const images = kind === "pdf" ? await renderScannedPdfPages(buffer) : [buffer];
         try {
           const content = await parseResumeImagesWithAi({ fileName: file.name, images, settings });
           return ok(file.name, content, "ai-vision");

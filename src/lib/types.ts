@@ -1,9 +1,12 @@
 export type ApplicationStatus =
   | "APPLIED"
+  | "RESUME_PASSED"
   | "ASSESSMENT"
   | "INTERVIEW"
   | "OFFER"
-  | "REJECTED"
+  | "RESUME_REJECTED"
+  | "ASSESSMENT_REJECTED"
+  | "INTERVIEW_REJECTED"
   | "ARCHIVED";
 
 export type InterviewRound = "" | "FIRST" | "SECOND" | "THIRD" | "HR";

@@ -42,18 +42,22 @@ describe("pipeline presentation helpers", () => {
       .toEqual([]);
   });
 
-  it("shows only tracked application states in two rows of three", () => {
+  it("shows staged application progress and outcomes in three rows of three", () => {
     expect(visiblePipelineStatuses).toEqual([
       "APPLIED",
+      "RESUME_PASSED",
       "ASSESSMENT",
       "INTERVIEW",
       "OFFER",
-      "REJECTED",
+      "RESUME_REJECTED",
+      "ASSESSMENT_REJECTED",
+      "INTERVIEW_REJECTED",
       "ARCHIVED",
     ]);
     expect(chunkPipelineStatuses()).toEqual([
-      ["APPLIED", "ASSESSMENT", "INTERVIEW"],
-      ["OFFER", "REJECTED", "ARCHIVED"],
+      ["APPLIED", "RESUME_PASSED", "ASSESSMENT"],
+      ["INTERVIEW", "OFFER", "RESUME_REJECTED"],
+      ["ASSESSMENT_REJECTED", "INTERVIEW_REJECTED", "ARCHIVED"],
     ]);
   });
 
@@ -135,20 +139,33 @@ describe("pipeline presentation helpers", () => {
       updatedAt: "2026-06-08T09:00:00.000Z",
     });
 
-    expect(timeline.map((item) => item.label)).toEqual(["已投递", "笔试 / 测评", "面试中", "Offer"]);
-    expect(timeline.map((item) => item.tone)).toEqual(["done", "done", "current", "future"]);
+    expect(timeline.map((item) => item.label)).toEqual(["已投递", "简历通过", "笔试 / 测评", "面试中", "Offer"]);
+    expect(timeline.map((item) => item.tone)).toEqual(["done", "done", "done", "current", "future"]);
     expect(timeline[0].date).toBe("2026-06-01");
-    expect(timeline[2].date).toBe("2026-06-08T09:00:00.000Z");
+    expect(timeline[3].date).toBe("2026-06-08T09:00:00.000Z");
   });
 
-  it("replaces the final step for closed application states", () => {
-    const timeline = buildApplicationTimeline({
-      status: "REJECTED",
+  it("shows stage-specific outcomes for rejected applications", () => {
+    const resumeRejected = buildApplicationTimeline({
+      status: "RESUME_REJECTED",
       appliedAt: "2026-06-01",
       updatedAt: "2026-06-08",
     });
+    const interviewRejected = buildApplicationTimeline({
+      status: "INTERVIEW_REJECTED",
+      appliedAt: "2026-06-01",
+      updatedAt: "2026-06-18",
+    });
 
-    expect(timeline.map((item) => item.label)).toEqual(["已投递", "笔试 / 测评", "面试中", "拒绝"]);
-    expect(timeline.map((item) => item.tone)).toEqual(["done", "future", "future", "terminal"]);
+    expect(resumeRejected.map((item) => item.label)).toEqual(["已投递", "简历未通过"]);
+    expect(resumeRejected.map((item) => item.tone)).toEqual(["done", "terminal"]);
+    expect(interviewRejected.map((item) => item.label)).toEqual([
+      "已投递",
+      "简历通过",
+      "笔试 / 测评",
+      "面试中",
+      "面试未通过",
+    ]);
+    expect(interviewRejected.map((item) => item.tone)).toEqual(["done", "done", "done", "done", "terminal"]);
   });
 });

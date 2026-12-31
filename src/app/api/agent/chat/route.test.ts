@@ -47,7 +47,7 @@ describe("Agent stream persistence", () => {
 
   it("stores the full original history while the real SDK sends only budgeted complete turns", async () => {
     const history: UIMessage[] = [
-      { id: "old-user", role: "user", parts: [{ type: "text", text: "OLD-CONTENT".repeat(5_000) }] },
+      { id: "old-user", role: "user", parts: [{ type: "text", text: "OLD-CONTENT".repeat(10_000) }] },
       { id: "old-assistant", role: "assistant", parts: [{ type: "text", text: "old answer" }] },
       { id: "recent-user", role: "user", parts: [{ type: "text", text: "Only Hangzhou" }] },
       { id: "recent-assistant", role: "assistant", parts: [{ type: "text", text: "Confirmed" }] },

@@ -94,3 +94,7 @@ next-env.d.ts
 # project attachment uploads (local runtime data)
 /prisma/uploads/
 /uploads/
+
+# local OCR language data cache
+/prisma/ocr/
+/ocr/

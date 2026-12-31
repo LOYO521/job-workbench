@@ -6,7 +6,7 @@ import { deleteApplication, updateApplication } from "@/lib/repository";
 
 const applicationSchema = z.object({
   status: z
-    .enum(["APPLIED", "ASSESSMENT", "INTERVIEW", "OFFER", "REJECTED", "ARCHIVED"])
+    .enum(["APPLIED", "RESUME_PASSED", "ASSESSMENT", "INTERVIEW", "OFFER", "RESUME_REJECTED", "ASSESSMENT_REJECTED", "INTERVIEW_REJECTED", "ARCHIVED"])
     .optional(),
   interviewRound: z.enum(["", "FIRST", "SECOND", "THIRD", "HR"]).optional(),
   stageDate: dateInputSchema.nullable().optional(),

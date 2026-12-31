@@ -84,7 +84,7 @@ function copyPackage(name, from = path.join(root, "package.json"), optional = fa
   for (const dependency of Object.keys(manifest.dependencies ?? {})) copyPackage(dependency, path.join(source, "package.json"));
   for (const dependency of Object.keys(manifest.optionalDependencies ?? {})) copyPackage(dependency, path.join(source, "package.json"), true);
 }
-for (const name of ["prisma", "@prisma/client", "@prisma/get-platform", "pdf-parse", "word-extractor", "sharp"]) copyPackage(name);
+for (const name of ["prisma", "@prisma/client", "@prisma/get-platform", "pdf-parse", "word-extractor", "sharp", "tesseract.js"]) copyPackage(name);
 cpSync(path.join(root, "node_modules", ".prisma", "client"), path.join(backend, "node_modules", ".prisma", "client"), copyOptions);
 
 // The CLI's download cache and duplicate engine copies are build artifacts. Keep the

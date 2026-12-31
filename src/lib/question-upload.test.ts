@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   buildUploadedQuestionDrafts,
-  formatQuestionBulkText,
   getQuestionUploadKind,
   QUESTION_UPLOAD_ACCEPT,
 } from "./question-upload";
@@ -94,26 +93,5 @@ describe("question upload formats", () => {
     await expect(
       buildUploadedQuestionDrafts(new File(["x"], "x.txt", { type: "text/plain" })),
     ).rejects.toThrow("题库文件解析失败");
-  });
-
-  it("serializes drafts into the bulk-import text format", () => {
-    const text = formatQuestionBulkText([
-      { ...parsedItems[0], question: "Redis 为什么快？\n（高频）" },
-      { question: "空的元数据题", answer: "", category: "", tags: "", source: "" },
-    ]);
-
-    const blocks = text.split("\n\n");
-    expect(blocks).toHaveLength(2);
-    expect(blocks[0]).toBe(
-      [
-        "Redis 为什么快？ （高频）",
-        "纯内存操作",
-        "单线程避免锁竞争",
-        "分类：redis",
-        "标签：redis, 缓存",
-        "来源：redis高频面试.md",
-      ].join("\n"),
-    );
-    expect(blocks[1]).toBe("空的元数据题");
   });
 });

@@ -34,10 +34,13 @@ const actionRowMeta = [
 
 const stageMeta: Record<ApplicationStatus, { bar: string }> = {
   APPLIED: { bar: "bg-primary" },
+  RESUME_PASSED: { bar: "bg-teal-500" },
   ASSESSMENT: { bar: "bg-amber-500" },
   INTERVIEW: { bar: "bg-blue-600" },
   OFFER: { bar: "bg-emerald-600" },
-  REJECTED: { bar: "bg-red-500" },
+  RESUME_REJECTED: { bar: "bg-rose-400" },
+  ASSESSMENT_REJECTED: { bar: "bg-rose-500" },
+  INTERVIEW_REJECTED: { bar: "bg-red-600" },
   ARCHIVED: { bar: "bg-zinc-400" },
 };
 
@@ -59,9 +62,10 @@ export function DashboardWorkspace({ summary, onNavigate, onAddApplication }: Da
           <div className="divide-y divide-line">
             {summary.actions.map((action, index) => {
               const rowMeta = actionRowMeta[index] ?? actionRowMeta[2];
-              const actionKey = action.status === "ASSESSMENT" || action.status === "INTERVIEW"
-                ? action.status
-                : "DEFAULT";
+              const actionKey =
+                action.status === "RESUME_PASSED" || action.status === "ASSESSMENT" || action.status === "INTERVIEW"
+                  ? action.status
+                  : "DEFAULT";
               return (
               <button
                 key={action.applicationId}

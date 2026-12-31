@@ -1,9 +1,28 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, LoaderCircle, Paperclip, Plus, Search, Trash2, Upload, X } from "lucide-react";
+import {
+  CheckCheck,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Download,
+  ExternalLink,
+  FileText,
+  ListChecks,
+  LoaderCircle,
+  Paperclip,
+  Pencil,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { QuestionAnswerView } from "@/components/qbank/question-answer-view";
 import { cn } from "@/lib/utils";
 import {
   buildUploadedProjectDraft,
@@ -21,12 +40,35 @@ import {
   projectAttachmentUrl,
   sanitizeAttachmentFileName,
 } from "@/lib/project-attachments";
-import type { ProjectAttachmentView, ProjectView } from "@/components/app/types";
+import {
+  copyTextToClipboard,
+  downloadProjectDocumentDocx,
+  downloadTextFile,
+  sanitizeDocumentFileName,
+} from "@/lib/project-document-export";
+import {
+  mergeResumeProject,
+  projectToResumeProject,
+  resolveProjectResumeBullets,
+} from "@/lib/project-link";
+import type { ProjectQuestionDraft } from "@/lib/project-questions";
+import type {
+  ProjectAttachmentView,
+  ProjectView,
+  QuestionBankItemView,
+  ResumeVersionView,
+} from "@/components/app/types";
 
 type Props = {
   items: ProjectView[];
   onItemsChange: (items: ProjectView[]) => void;
   onStatus?: (message: string) => void;
+  questionItems?: QuestionBankItemView[];
+  onQuestionItemsCreated?: (items: QuestionBankItemView[]) => void;
+  onOpenQuestionBank?: () => void;
+  resumeVersions?: ResumeVersionView[];
+  onResumeVersionUpdated?: (version: ResumeVersionView) => void;
+  onOpenResumeVersion?: (versionId?: string) => void;
 };
 
 type Draft = ProjectImportFields;
@@ -60,6 +102,19 @@ function fileKey(file: File) {
   return `${file.name}:${file.size}:${file.lastModified}`;
 }
 
+function formatTimestamp(value?: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString("zh-CN", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 function draftFromItem(item: ProjectView): Draft {
   return {
     name: item.name,
@@ -77,7 +132,17 @@ function draftFromItem(item: ProjectView): Draft {
   };
 }
 
-export function ProjectView({ items, onItemsChange, onStatus }: Props) {
+export function ProjectView({
+  items,
+  onItemsChange,
+  onStatus,
+  questionItems,
+  onQuestionItemsCreated,
+  onOpenQuestionBank,
+  resumeVersions,
+  onResumeVersionUpdated,
+  onOpenResumeVersion,
+}: Props) {
   const [query, setQuery] = useState("");
   const [activeTech, setActiveTech] = useState<string>("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -92,6 +157,18 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
   const uploadScopeRef = useRef<"new" | "draft">("new");
   const [uploading, setUploading] = useState(false);
   const [uploadNote, setUploadNote] = useState("");
+  const [documentBusyId, setDocumentBusyId] = useState<string | null>(null);
+  const [questionsBusyId, setQuestionsBusyId] = useState<string | null>(null);
+  const [downloadingDocxId, setDownloadingDocxId] = useState<string | null>(null);
+  const [editingDocumentId, setEditingDocumentId] = useState<string | null>(null);
+  const [documentDraft, setDocumentDraft] = useState("");
+  const [questionDraftProjectId, setQuestionDraftProjectId] = useState<string | null>(null);
+  const [questionDrafts, setQuestionDrafts] = useState<ProjectQuestionDraft[]>([]);
+  const [selectedQuestions, setSelectedQuestions] = useState<number[]>([]);
+  const [importingQuestions, setImportingQuestions] = useState(false);
+  const [resumePanelProjectId, setResumePanelProjectId] = useState<string | null>(null);
+  const [writingResumeVersionId, setWritingResumeVersionId] = useState<string | null>(null);
+  const [panelNotice, setPanelNotice] = useState<{ projectId: string; text: string; error?: boolean } | null>(null);
 
   const editingItem = editingId ? items.find((item) => item.id === editingId) ?? null : null;
   const editingAttachments = editingItem?.attachments ?? [];
@@ -382,6 +459,239 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
     setDraft(EMPTY_DRAFT);
     setPendingFiles([]);
     setUploadNote("");
+  }
+
+  function updateLocalProject(id: string, patch: Partial<ProjectView>) {
+    onItemsChange(items.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+  }
+
+  function showNotice(projectId: string, text: string, error = false) {
+    setPanelNotice({ projectId, text, error });
+  }
+
+  function toggleExpanded(id: string) {
+    setExpandedId((current) => (current === id ? null : id));
+    setPanelNotice(null);
+    if (editingDocumentId && editingDocumentId !== id) setEditingDocumentId(null);
+  }
+
+  function applyQuestionDrafts(projectId: string, drafts: ProjectQuestionDraft[]) {
+    setQuestionDraftProjectId(projectId);
+    setQuestionDrafts(drafts);
+    setSelectedQuestions(drafts.map((_, index) => index));
+  }
+
+  function toggleQuestion(index: number) {
+    setSelectedQuestions((current) =>
+      current.includes(index) ? current.filter((item) => item !== index) : [...current, index],
+    );
+  }
+
+  function toggleAllQuestions(total: number) {
+    setSelectedQuestions((current) => (current.length >= total ? [] : Array.from({ length: total }, (_, i) => i)));
+  }
+
+  async function generateDocument(item: ProjectView) {
+    if (documentBusyId) return;
+    setDocumentBusyId(item.id);
+    setPanelNotice(null);
+    try {
+      const response = await fetch(`/api/projects/${encodeURIComponent(item.id)}/document`, { method: "POST" });
+      const data = (await response.json().catch(() => null)) as {
+        document?: string;
+        documentUpdatedAt?: string | null;
+        questions?: ProjectQuestionDraft[];
+        source?: string;
+        message?: string;
+        error?: string;
+      } | null;
+      if (!response.ok || !data?.document) {
+        throw new Error(data?.error || "项目档案提炼失败");
+      }
+      updateLocalProject(item.id, {
+        document: data.document,
+        documentUpdatedAt: data.documentUpdatedAt ?? new Date().toISOString(),
+      });
+      if (editingDocumentId === item.id) setEditingDocumentId(null);
+      const questions = Array.isArray(data.questions) ? data.questions : [];
+      if (questions.length) applyQuestionDrafts(item.id, questions);
+      const prefix = data.source === "ai" ? "已由 AI 提炼并保存项目档案" : "已按本地规则提炼并保存项目档案";
+      const text = questions.length
+        ? `${prefix}，并生成 ${questions.length} 道面试题草稿。`
+        : `${prefix}。`;
+      showNotice(item.id, data.message ? `${text} ${data.message}` : text);
+      onStatus?.(prefix);
+    } catch (err) {
+      showNotice(item.id, err instanceof Error ? err.message : "项目档案提炼失败", true);
+    } finally {
+      setDocumentBusyId(null);
+    }
+  }
+
+  async function saveDocument(item: ProjectView) {
+    const next = documentDraft.trim();
+    if (!next) {
+      showNotice(item.id, "文档内容不能为空。", true);
+      return;
+    }
+    setDocumentBusyId(item.id);
+    setPanelNotice(null);
+    try {
+      const response = await fetch(`/api/projects/${encodeURIComponent(item.id)}/document`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ document: next }),
+      });
+      const data = (await response.json().catch(() => null)) as {
+        document?: string;
+        documentUpdatedAt?: string | null;
+        error?: string;
+      } | null;
+      if (!response.ok || !data?.document) {
+        throw new Error(data?.error || "保存项目档案失败");
+      }
+      updateLocalProject(item.id, {
+        document: data.document,
+        documentUpdatedAt: data.documentUpdatedAt ?? new Date().toISOString(),
+      });
+      setEditingDocumentId(null);
+      showNotice(item.id, "项目档案已保存。");
+      onStatus?.("项目档案已保存");
+    } catch (err) {
+      showNotice(item.id, err instanceof Error ? err.message : "保存项目档案失败", true);
+    } finally {
+      setDocumentBusyId(null);
+    }
+  }
+
+  async function copyDocument(item: ProjectView) {
+    if (!item.document) return;
+    const ok = await copyTextToClipboard(item.document);
+    showNotice(item.id, ok ? "项目档案已复制到剪贴板。" : "复制失败，请手动选择文本复制。", !ok);
+  }
+
+  function downloadMarkdown(item: ProjectView) {
+    if (!item.document) return;
+    downloadTextFile(sanitizeDocumentFileName(item.name, "md"), item.document);
+  }
+
+  async function downloadDocx(item: ProjectView) {
+    if (!item.document) return;
+    setDownloadingDocxId(item.id);
+    try {
+      await downloadProjectDocumentDocx(item.name, item.document);
+    } catch (err) {
+      showNotice(item.id, err instanceof Error ? err.message : "导出 Word 失败", true);
+    } finally {
+      setDownloadingDocxId(null);
+    }
+  }
+
+  async function generateQuestions(item: ProjectView) {
+    if (questionsBusyId) return;
+    setQuestionsBusyId(item.id);
+    setPanelNotice(null);
+    try {
+      const response = await fetch(`/api/projects/${encodeURIComponent(item.id)}/questions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ limit: 8 }),
+      });
+      const data = (await response.json().catch(() => null)) as {
+        questions?: ProjectQuestionDraft[];
+        source?: string;
+        message?: string;
+        error?: string;
+      } | null;
+      if (!response.ok) throw new Error(data?.error || "项目题目生成失败");
+      const questions = Array.isArray(data?.questions) ? data.questions : [];
+      if (!questions.length) {
+        showNotice(item.id, "暂未生成新的题目，可以先补充项目资料或稍后重试。");
+        return;
+      }
+      applyQuestionDrafts(item.id, questions);
+      const prefix = data?.source === "ai" ? "已生成" : "已按本地规则生成";
+      showNotice(item.id, `${prefix} ${questions.length} 道面试题草稿，勾选后导入题库。`);
+    } catch (err) {
+      showNotice(item.id, err instanceof Error ? err.message : "项目题目生成失败", true);
+    } finally {
+      setQuestionsBusyId(null);
+    }
+  }
+
+  async function importQuestions(item: ProjectView) {
+    if (importingQuestions || questionDraftProjectId !== item.id) return;
+    const selected = questionDrafts.filter((_, index) => selectedQuestions.includes(index));
+    if (!selected.length) {
+      showNotice(item.id, "请先勾选要导入的题目。", true);
+      return;
+    }
+    setImportingQuestions(true);
+    setPanelNotice(null);
+    try {
+      const response = await fetch("/api/question-bank", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: selected.map((draft) => ({
+            question: draft.question,
+            answer: draft.answer,
+            category: draft.category,
+            tags: draft.tags,
+            source: draft.source,
+            projectId: item.id,
+          })),
+        }),
+      });
+      const data = (await response.json().catch(() => null)) as {
+        count?: number;
+        items?: QuestionBankItemView[];
+        error?: string;
+      } | null;
+      if (!response.ok || !Array.isArray(data?.items)) {
+        throw new Error(data?.error || "导入题库失败");
+      }
+      onQuestionItemsCreated?.(data.items);
+      const importedKeys = new Set(selected.map((draft) => draft.question.trim().toLowerCase()));
+      const remaining = questionDrafts.filter((draft) => !importedKeys.has(draft.question.trim().toLowerCase()));
+      setQuestionDrafts(remaining);
+      setSelectedQuestions(remaining.map((_, index) => index));
+      if (!remaining.length) setQuestionDraftProjectId(null);
+      showNotice(item.id, `已导入 ${data.items.length} 道题到题库，并关联当前项目。`);
+      onStatus?.(`已导入 ${data.items.length} 道题到题库`);
+    } catch (err) {
+      showNotice(item.id, err instanceof Error ? err.message : "导入题库失败", true);
+    } finally {
+      setImportingQuestions(false);
+    }
+  }
+
+  async function writeResume(item: ProjectView, version: ResumeVersionView, mode: "upsert" | "append") {
+    if (writingResumeVersionId) return;
+    setWritingResumeVersionId(version.id);
+    setPanelNotice(null);
+    try {
+      const entry = projectToResumeProject(item);
+      const merged = mergeResumeProject(version.content, entry, { mode });
+      const response = await fetch(`/api/resume-versions/${encodeURIComponent(version.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: merged.content }),
+      });
+      const data = (await response.json().catch(() => null)) as {
+        version?: ResumeVersionView;
+        error?: string;
+      } | null;
+      if (!response.ok || !data?.version) throw new Error(data?.error || "写入简历失败");
+      onResumeVersionUpdated?.(data.version);
+      const actionText = merged.action === "replaced" ? "已更新简历中的同名项目" : "已追加到简历项目";
+      showNotice(item.id, `${actionText}「${version.name}」。`);
+      onStatus?.(actionText);
+    } catch (err) {
+      showNotice(item.id, err instanceof Error ? err.message : "写入简历失败", true);
+    } finally {
+      setWritingResumeVersionId(null);
+    }
   }
 
   const draftForm = (
@@ -677,16 +987,29 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
           {filtered.map((item) => {
             const expanded = expandedId === item.id;
             const attachments = item.attachments ?? [];
+            const notice = panelNotice?.projectId === item.id ? panelNotice : null;
+            const linkedQuestions = expanded ? (questionItems ?? []).filter((q) => q.projectId === item.id) : [];
+            const showDrafts = expanded && questionDraftProjectId === item.id && questionDrafts.length > 0;
+            const bulletsPreview = expanded ? resolveProjectResumeBullets(item) : [];
+            const docBusy = documentBusyId === item.id;
+            const qBusy = questionsBusyId === item.id;
+            const editingDoc = editingDocumentId === item.id;
+            const resumePanelOpen = resumePanelProjectId === item.id;
             return (
               <li key={item.id} className="py-3">
                 <div className="flex items-start gap-2">
                   <button
                     type="button"
-                    onClick={() => setExpandedId(expanded ? null : item.id)}
+                    onClick={() => toggleExpanded(item.id)}
                     className="min-w-0 flex-1 text-left"
                   >
                     <p className="break-words text-sm font-medium">
                       {item.name}
+                      {item.document ? (
+                        <span className="ml-2 inline-flex align-middle rounded-full border border-primary/25 bg-primary-soft/50 px-2 py-0.5 text-[11px] font-normal text-primary">
+                          已提炼档案
+                        </span>
+                      ) : null}
                       <span className="ml-2 align-middle text-muted-foreground">
                         {expanded ? <ChevronUp className="inline size-4" /> : <ChevronDown className="inline size-4" />}
                       </span>
@@ -736,96 +1059,383 @@ export function ProjectView({ items, onItemsChange, onStatus }: Props) {
                   </div>
                 </div>
                 {expanded ? (
-                  <div className="mt-3 space-y-2 rounded-md bg-muted/40 p-3 text-sm">
-                    {item.description ? (
-                      <div className="whitespace-pre-wrap">{item.description}</div>
-                    ) : null}
-                    {item.highlights ? (
-                      <div>
-                        <p className="text-xs font-medium text-muted-foreground">亮点 / 难点</p>
-                        <div className="whitespace-pre-wrap">{item.highlights}</div>
-                      </div>
-                    ) : null}
-                    {item.metrics ? (
-                      <div>
-                        <p className="text-xs font-medium text-muted-foreground">关键数字</p>
-                        <div className="whitespace-pre-wrap">{item.metrics}</div>
-                      </div>
-                    ) : null}
-                    {item.keywords ? (
-                      <p className="text-xs text-muted-foreground">关键词：{item.keywords}</p>
-                    ) : null}
-                    {item.sourceDoc ? (
-                      <p className="text-xs text-muted-foreground">资料：{item.sourceDoc}</p>
-                    ) : null}
-                    {item.link ? (
-                      <a
-                        href={item.link}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-xs text-primary underline"
+                  <div className="mt-3 space-y-3 rounded-md bg-muted/40 p-3 text-sm">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button size="sm" disabled={Boolean(documentBusyId)} onClick={() => void generateDocument(item)}>
+                        {docBusy ? <LoaderCircle className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+                        {docBusy ? "提炼中…" : item.document ? "重新提炼档案" : "提炼项目档案"}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={Boolean(questionsBusyId)}
+                        onClick={() => void generateQuestions(item)}
                       >
-                        {item.link}
-                      </a>
-                    ) : null}
-                    <div>
-                      <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                        <Paperclip className="size-3.5" />
-                        附件（{attachments.length}）
+                        {qBusy ? <LoaderCircle className="size-4 animate-spin" /> : <ListChecks className="size-4" />}
+                        {qBusy ? "出题中…" : "生成面试题"}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={!resumeVersions?.length}
+                        title={resumeVersions?.length ? undefined : "请先在「简历」中创建简历版本"}
+                        onClick={() => setResumePanelProjectId(resumePanelOpen ? null : item.id)}
+                      >
+                        <FileText className="size-4" />
+                        {resumePanelOpen ? "收起写入简历" : "写入简历"}
+                      </Button>
+                      {linkedQuestions.length && onOpenQuestionBank ? (
+                        <Button size="sm" variant="ghost" onClick={onOpenQuestionBank}>
+                          <ExternalLink className="size-4" />
+                          查看关联题目（{linkedQuestions.length}）
+                        </Button>
+                      ) : null}
+                    </div>
+
+                    {notice ? (
+                      <p
+                        role={notice.error ? "alert" : "status"}
+                        className={cn("text-xs", notice.error ? "text-destructive" : "text-primary")}
+                      >
+                        {notice.text}
                       </p>
-                      {attachments.length ? (
-                        <ul className="mt-1.5 space-y-1">
-                          {attachments.map((attachment) => {
-                            const previewable = getProjectAttachmentPreviewKind(attachment.fileName) !== null;
-                            return (
+                    ) : null}
+
+                    {item.document ? (
+                      <div className="rounded-lg border border-primary/15 bg-surface p-3 sm:p-4">
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button size="sm" variant="outline" onClick={() => void copyDocument(item)}>
+                              <Copy className="size-3.5" />
+                              复制
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={() => downloadMarkdown(item)}>
+                              <Download className="size-3.5" />
+                              Markdown
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={downloadingDocxId === item.id}
+                              onClick={() => void downloadDocx(item)}
+                            >
+                              {downloadingDocxId === item.id ? (
+                                <LoaderCircle className="size-3.5 animate-spin" />
+                              ) : (
+                                <Download className="size-3.5" />
+                              )}
+                              Word
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                if (editingDoc) {
+                                  setEditingDocumentId(null);
+                                  return;
+                                }
+                                setDocumentDraft(item.document ?? "");
+                                setEditingDocumentId(item.id);
+                              }}
+                            >
+                              <Pencil className="size-3.5" />
+                              {editingDoc ? "取消编辑" : "编辑"}
+                            </Button>
+                          </div>
+                          {item.documentUpdatedAt ? (
+                            <span className="text-[11px] text-muted-foreground">
+                              更新于 {formatTimestamp(item.documentUpdatedAt)}
+                            </span>
+                          ) : null}
+                        </div>
+                        {editingDoc ? (
+                          <div className="space-y-2">
+                            <textarea
+                              value={documentDraft}
+                              onChange={(event) => setDocumentDraft(event.target.value)}
+                              rows={18}
+                              className="w-full rounded-md border border-line bg-background p-2 font-mono text-xs leading-relaxed outline-none focus:border-primary"
+                            />
+                            <div className="flex gap-2">
+                              <Button size="sm" disabled={docBusy} onClick={() => void saveDocument(item)}>
+                                {docBusy ? "保存中…" : "保存修改"}
+                              </Button>
+                              <Button size="sm" variant="outline" disabled={docBusy} onClick={() => setEditingDocumentId(null)}>
+                                取消
+                              </Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <QuestionAnswerView answer={item.document} title="项目档案" emptyLabel="暂无档案内容" />
+                        )}
+                      </div>
+                    ) : (
+                      <p className="rounded-lg border border-dashed border-line bg-background/50 p-3 text-xs leading-relaxed text-muted-foreground">
+                        还没有项目档案。点「提炼项目档案」把原始资料整理成可复用的档案文档（项目概览、核心内容、职责、亮点、量化成果、简历表述、面试讲述稿与面试追问），同时生成面试题草稿。
+                      </p>
+                    )}
+
+                    {resumePanelOpen ? (
+                      <div className="rounded-lg border border-line bg-surface p-3">
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                            <FileText className="size-3.5" />
+                            写入简历（将写入 {bulletsPreview.length} 条要点）
+                          </p>
+                          <button
+                            type="button"
+                            aria-label="关闭写入简历面板"
+                            onClick={() => setResumePanelProjectId(null)}
+                            className="text-muted-foreground hover:text-foreground"
+                          >
+                            <X className="size-3.5" />
+                          </button>
+                        </div>
+                        {bulletsPreview.length ? (
+                          <ul className="mb-2 space-y-1 rounded-md bg-background/60 p-2">
+                            {bulletsPreview.slice(0, 4).map((bullet, index) => (
+                              <li key={index} className="flex gap-2 text-xs leading-relaxed text-foreground/85">
+                                <span aria-hidden className="mt-[6px] size-1.5 shrink-0 rounded-full bg-primary/70" />
+                                <span className="min-w-0 break-words">{bullet}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                        {resumeVersions?.length ? (
+                          <ul className="space-y-1.5">
+                            {resumeVersions.map((version) => (
                               <li
-                                key={attachment.id}
+                                key={version.id}
                                 className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-background/60 px-2 py-1.5 text-xs"
                               >
-                                <Paperclip className="size-3.5 shrink-0 text-muted-foreground" />
-                                <span className="min-w-0 flex-1 truncate" title={attachment.fileName}>
-                                  {attachment.fileName}
-                                </span>
-                                <span className="shrink-0 text-muted-foreground">
-                                  {formatAttachmentSize(attachment.size)}
-                                </span>
-                                <div className="flex shrink-0 items-center gap-2">
-                                  {previewable ? (
-                                    <a
-                                      href={projectAttachmentUrl(item.id, attachment.id, { inline: true })}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      className="text-primary underline"
-                                    >
-                                      预览
-                                    </a>
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate font-medium" title={version.name}>{version.name}</p>
+                                  <p className="text-muted-foreground">
+                                    {version.content?.basics?.name ? `${version.content.basics.name} · ` : ""}
+                                    更新于 {formatTimestamp(version.updatedAt)}
+                                  </p>
+                                </div>
+                                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={Boolean(writingResumeVersionId)}
+                                    onClick={() => void writeResume(item, version, "upsert")}
+                                  >
+                                    {writingResumeVersionId === version.id ? (
+                                      <LoaderCircle className="size-3.5 animate-spin" />
+                                    ) : null}
+                                    更新同名项目
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={Boolean(writingResumeVersionId)}
+                                    onClick={() => void writeResume(item, version, "append")}
+                                  >
+                                    追加
+                                  </Button>
+                                  {onOpenResumeVersion ? (
+                                    <Button size="sm" variant="ghost" onClick={() => onOpenResumeVersion(version.id)}>
+                                      打开简历
+                                    </Button>
                                   ) : null}
-                                  <a
-                                    href={projectAttachmentUrl(item.id, attachment.id)}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="text-primary underline"
-                                  >
-                                    下载
-                                  </a>
-                                  <button
-                                    type="button"
-                                    aria-label={`删除附件 ${attachment.fileName}`}
-                                    disabled={busy}
-                                    onClick={() => void removeAttachment(item.id, attachment)}
-                                    className="text-muted-foreground hover:text-destructive disabled:opacity-50"
-                                  >
-                                    <Trash2 className="size-3.5" />
-                                  </button>
                                 </div>
                               </li>
-                            );
-                          })}
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="text-xs text-muted-foreground">还没有简历版本，请先到「简历」创建。</p>
+                        )}
+                      </div>
+                    ) : null}
+
+                    {showDrafts ? (
+                      <div className="rounded-lg border border-line bg-surface p-3">
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                            <ListChecks className="size-3.5" />
+                            面试题草稿（已选 {selectedQuestions.length}/{questionDrafts.length}）
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => toggleAllQuestions(questionDrafts.length)}
+                              className="text-xs text-primary underline-offset-2 hover:underline"
+                            >
+                              {selectedQuestions.length >= questionDrafts.length ? "取消全选" : "全选"}
+                            </button>
+                            <Button
+                              size="sm"
+                              disabled={importingQuestions || !selectedQuestions.length}
+                              onClick={() => void importQuestions(item)}
+                            >
+                              {importingQuestions ? (
+                                <LoaderCircle className="size-3.5 animate-spin" />
+                              ) : (
+                                <CheckCheck className="size-3.5" />
+                              )}
+                              导入题库
+                            </Button>
+                          </div>
+                        </div>
+                        <ul className="space-y-1.5">
+                          {questionDrafts.map((draft, index) => (
+                            <li
+                              key={`${draft.question}:${index}`}
+                              className="rounded-md border border-line bg-background/60 px-2 py-1.5"
+                            >
+                              <label className="flex items-start gap-2 text-xs">
+                                <input
+                                  type="checkbox"
+                                  checked={selectedQuestions.includes(index)}
+                                  onChange={() => toggleQuestion(index)}
+                                  className="mt-0.5 size-3.5 shrink-0 accent-[var(--primary)]"
+                                />
+                                <span className="min-w-0 flex-1 break-words font-medium leading-relaxed text-foreground">
+                                  {draft.question}
+                                </span>
+                              </label>
+                              {draft.answer ? (
+                                <details className="mt-1 pl-5 text-xs text-muted-foreground">
+                                  <summary className="cursor-pointer select-none">查看参考回答</summary>
+                                  <div className="mt-1 whitespace-pre-wrap leading-relaxed text-foreground/85">
+                                    {draft.answer}
+                                  </div>
+                                </details>
+                              ) : null}
+                            </li>
+                          ))}
                         </ul>
-                      ) : (
-                        <p className="mt-1 text-xs text-muted-foreground">暂无附件，点「编辑」后可上传附件。</p>
-                      )}
-                    </div>
+                      </div>
+                    ) : null}
+
+                    {linkedQuestions.length ? (
+                      <div className="rounded-lg border border-line bg-surface p-3">
+                        <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                          <CheckCheck className="size-3.5" />
+                          已关联题库题目（{linkedQuestions.length}）
+                        </p>
+                        <ul className="space-y-1">
+                          {linkedQuestions.map((question) => (
+                            <li
+                              key={question.id}
+                              className="rounded-md border border-line bg-background/60 px-2 py-1.5 text-xs"
+                            >
+                              <details>
+                                <summary className="cursor-pointer break-words font-medium leading-relaxed text-foreground">
+                                  {question.question}
+                                </summary>
+                                <div className="mt-2">
+                                  <QuestionAnswerView
+                                    answer={question.answer}
+                                    title="参考回答"
+                                    emptyLabel="暂无参考答案"
+                                  />
+                                </div>
+                              </details>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+
+                    <details className="rounded-md border border-line bg-background/50 p-2.5">
+                      <summary className="cursor-pointer select-none text-xs font-medium text-muted-foreground">
+                        原始资料与附件（{attachments.length} 个附件）
+                      </summary>
+                      <div className="mt-2 space-y-2 text-sm">
+                        {item.description ? (
+                          <div className="whitespace-pre-wrap">{item.description}</div>
+                        ) : null}
+                        {item.highlights ? (
+                          <div>
+                            <p className="text-xs font-medium text-muted-foreground">亮点 / 难点</p>
+                            <div className="whitespace-pre-wrap">{item.highlights}</div>
+                          </div>
+                        ) : null}
+                        {item.metrics ? (
+                          <div>
+                            <p className="text-xs font-medium text-muted-foreground">关键数字</p>
+                            <div className="whitespace-pre-wrap">{item.metrics}</div>
+                          </div>
+                        ) : null}
+                        {item.keywords ? (
+                          <p className="text-xs text-muted-foreground">关键词：{item.keywords}</p>
+                        ) : null}
+                        {item.sourceDoc ? (
+                          <p className="text-xs text-muted-foreground">资料：{item.sourceDoc}</p>
+                        ) : null}
+                        {item.link ? (
+                          <a
+                            href={item.link}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-xs text-primary underline"
+                          >
+                            {item.link}
+                          </a>
+                        ) : null}
+                        <div>
+                          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                            <Paperclip className="size-3.5" />
+                            附件（{attachments.length}）
+                          </p>
+                          {attachments.length ? (
+                            <ul className="mt-1.5 space-y-1">
+                              {attachments.map((attachment) => {
+                                const previewable = getProjectAttachmentPreviewKind(attachment.fileName) !== null;
+                                return (
+                                  <li
+                                    key={attachment.id}
+                                    className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-background/60 px-2 py-1.5 text-xs"
+                                  >
+                                    <Paperclip className="size-3.5 shrink-0 text-muted-foreground" />
+                                    <span className="min-w-0 flex-1 truncate" title={attachment.fileName}>
+                                      {attachment.fileName}
+                                    </span>
+                                    <span className="shrink-0 text-muted-foreground">
+                                      {formatAttachmentSize(attachment.size)}
+                                    </span>
+                                    <div className="flex shrink-0 items-center gap-2">
+                                      {previewable ? (
+                                        <a
+                                          href={projectAttachmentUrl(item.id, attachment.id, { inline: true })}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          className="text-primary underline"
+                                        >
+                                          预览
+                                        </a>
+                                      ) : null}
+                                      <a
+                                        href={projectAttachmentUrl(item.id, attachment.id)}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="text-primary underline"
+                                      >
+                                        下载
+                                      </a>
+                                      <button
+                                        type="button"
+                                        aria-label={`删除附件 ${attachment.fileName}`}
+                                        disabled={busy}
+                                        onClick={() => void removeAttachment(item.id, attachment)}
+                                        className="text-muted-foreground hover:text-destructive disabled:opacity-50"
+                                      >
+                                        <Trash2 className="size-3.5" />
+                                      </button>
+                                    </div>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          ) : (
+                            <p className="mt-1 text-xs text-muted-foreground">暂无附件，点「编辑」后可上传附件。</p>
+                          )}
+                        </div>
+                      </div>
+                    </details>
                   </div>
                 ) : null}
               </li>

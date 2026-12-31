@@ -1,21 +1,17 @@
-import { getApplicationActionDate, getApplicationDueDate, isActivePipelineStatus } from "./pipeline";
+import { getApplicationActionDate, getApplicationDueDate, isActivePipelineStatus, visiblePipelineStatuses } from "./pipeline";
 import type { ApplicationStatus } from "./types";
 
-const ACTION_STATUSES = new Set<ApplicationStatus>(["APPLIED", "ASSESSMENT", "INTERVIEW"]);
-const SUBMITTED_STATUSES = new Set<ApplicationStatus>([
-  "APPLIED",
-  "ASSESSMENT",
-  "INTERVIEW",
-  "OFFER",
-  "REJECTED",
-  "ARCHIVED",
-]);
+const ACTION_STATUSES = new Set<ApplicationStatus>(["APPLIED", "RESUME_PASSED", "ASSESSMENT", "INTERVIEW"]);
+const SUBMITTED_STATUSES = new Set<ApplicationStatus>(visiblePipelineStatuses);
 export const DASHBOARD_STAGE_STATUSES = [
   "APPLIED",
+  "RESUME_PASSED",
   "ASSESSMENT",
   "INTERVIEW",
   "OFFER",
-  "REJECTED",
+  "RESUME_REJECTED",
+  "ASSESSMENT_REJECTED",
+  "INTERVIEW_REJECTED",
   "ARCHIVED",
 ] as const;
 

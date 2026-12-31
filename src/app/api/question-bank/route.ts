@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-import { parseJsonRequest } from "@/lib/api-request";
 import { prisma } from "@/lib/db";
 import { normalizeQuestionCategory } from "@/lib/question-categories";
 
@@ -11,10 +10,26 @@ const itemSchema = z.object({
   tags: z.string().optional(),
   source: z.string().optional(),
   starred: z.boolean().optional(),
+  projectId: z.string().trim().nullable().optional(),
 });
 
 const createSchema = itemSchema;
 const batchSchema = z.object({ items: z.array(itemSchema).min(1).max(2000) });
+
+type ItemInput = z.infer<typeof itemSchema>;
+
+function cleanProjectId(value: string | null | undefined) {
+  const id = value?.trim();
+  return id ? id : null;
+}
+
+async function findMissingProjectId(items: ItemInput[]) {
+  const ids = [...new Set(items.map((item) => cleanProjectId(item.projectId)).filter((id): id is string => Boolean(id)))];
+  if (!ids.length) return null;
+  const projects = await prisma.project.findMany({ where: { id: { in: ids } }, select: { id: true } });
+  const existing = new Set(projects.map((project) => project.id));
+  return ids.find((id) => !existing.has(id)) ?? null;
+}
 
 export function GET() {
   return new Response(null, { status: 204 });
@@ -31,6 +46,10 @@ export async function POST(request: Request) {
   // Accept either a batch {items:[...]} or a single item.
   const batch = batchSchema.safeParse(body);
   if (batch.success) {
+    const missing = await findMissingProjectId(batch.data.items);
+    if (missing) {
+      return Response.json({ error: "关联的项目不存在。" }, { status: 400 });
+    }
     const created = await prisma.$transaction(
       batch.data.items.map((item) =>
         prisma.questionBankItem.create({
@@ -41,6 +60,7 @@ export async function POST(request: Request) {
             tags: item.tags ?? "",
             source: item.source ?? "manual",
             starred: item.starred ?? false,
+            projectId: cleanProjectId(item.projectId),
           },
         }),
       ),
@@ -52,6 +72,10 @@ export async function POST(request: Request) {
   if (!single.success) {
     return Response.json({ error: "请求参数无效。" }, { status: 400 });
   }
+  const missing = await findMissingProjectId([single.data]);
+  if (missing) {
+    return Response.json({ error: "关联的项目不存在。" }, { status: 400 });
+  }
   const item = await prisma.questionBankItem.create({
     data: {
       question: single.data.question,
@@ -60,6 +84,7 @@ export async function POST(request: Request) {
       tags: single.data.tags ?? "",
       source: single.data.source ?? "manual",
       starred: single.data.starred ?? false,
+      projectId: cleanProjectId(single.data.projectId),
     },
   });
   return Response.json({ item }, { status: 201 });

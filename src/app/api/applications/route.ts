@@ -5,7 +5,7 @@ import { ApplicationInTrashError, createApplication } from "@/lib/repository";
 
 const applicationSchema = z.object({
   jobId: z.string().trim().min(1),
-  status: z.enum(["APPLIED", "ASSESSMENT", "INTERVIEW", "OFFER", "REJECTED", "ARCHIVED"]).default("APPLIED"),
+  status: z.enum(["APPLIED", "RESUME_PASSED", "ASSESSMENT", "INTERVIEW", "OFFER", "RESUME_REJECTED", "ASSESSMENT_REJECTED", "INTERVIEW_REJECTED", "ARCHIVED"]).default("APPLIED"),
   resumeVersionId: z.string().trim().min(1).nullable().optional(),
   interviewRound: z.enum(["", "FIRST", "SECOND", "THIRD", "HR"]).optional(),
   appliedAt: dateInputSchema.nullable().optional(),

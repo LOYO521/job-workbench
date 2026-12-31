@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { buildDashboardSummary } from "./dashboard";
+import type { ApplicationStatus } from "./types";
 
 describe("buildDashboardSummary", () => {
   it("derives operational metrics from persisted records", () => {
@@ -8,31 +9,38 @@ describe("buildDashboardSummary", () => {
       {
         applications: [
           application("applied", "job-applied", "APPLIED", null, "2026-06-21", "2026-06-22T01:00:00.000Z"),
+          application("resumePassed", "job-resume-passed", "RESUME_PASSED", "rv-0", "2026-06-26", "2026-06-22T03:00:00.000Z"),
           application("assessment", "job-assessment", "ASSESSMENT", "rv-1", "2026-06-25", "2026-06-22T02:00:00.000Z"),
           application("interview", "job-interview", "INTERVIEW", "rv-2", "2026-06-22", "2026-06-23T02:00:00.000Z"),
           application("offer", "job-offer", "OFFER", "rv-3", null, "2026-06-20T01:00:00.000Z"),
-          application("rejected", "job-rejected", "REJECTED", null, null, "2026-06-19T01:00:00.000Z"),
+          application("resumeRejected", "job-resume-rejected", "RESUME_REJECTED", null, null, "2026-06-19T01:00:00.000Z"),
+          application("interviewRejected", "job-interview-rejected", "INTERVIEW_REJECTED", null, null, "2026-06-17T01:00:00.000Z"),
           application("archived", "job-archived", "ARCHIVED", null, null, "2026-06-18T01:00:00.000Z"),
         ],
         jobs: [
           job("job-applied", "美团", "后端开发实习生"),
+          job("job-resume-passed", "拼多多", "数据实习生"),
           job("job-assessment", "腾讯", "数据分析实习生"),
           job("job-interview", "阿里巴巴", "算法实习生"),
           job("job-offer", "字节跳动", "前端开发实习生"),
-          job("job-rejected", "小红书", "产品运营实习生"),
+          job("job-resume-rejected", "小红书", "产品运营实习生"),
+          job("job-interview-rejected", "快手", "后端实习生"),
           job("job-archived", "京东", "测试开发实习生"),
         ],
       },
       new Date("2026-06-23T12:00:00.000Z"),
     );
 
-    expect(summary.metrics).toEqual({ submitted: 6, active: 3, followUpsDue: 2, offers: 1 });
+    expect(summary.metrics).toEqual({ submitted: 8, active: 4, followUpsDue: 2, offers: 1 });
     expect(summary.stageCounts).toMatchObject({
       APPLIED: 1,
+      RESUME_PASSED: 1,
       ASSESSMENT: 1,
       INTERVIEW: 1,
       OFFER: 1,
-      REJECTED: 1,
+      RESUME_REJECTED: 1,
+      ASSESSMENT_REJECTED: 0,
+      INTERVIEW_REJECTED: 1,
       ARCHIVED: 1,
     });
     expect(summary).not.toHaveProperty("recentVersions");
@@ -152,7 +160,7 @@ function job(id: string, company: string, title: string) {
 function application(
   id: string,
   jobId: string,
-  status: "APPLIED" | "ASSESSMENT" | "INTERVIEW" | "OFFER" | "REJECTED" | "ARCHIVED",
+  status: ApplicationStatus,
   resumeVersionId: string | null,
   nextFollowUpAt: string | null,
   updatedAt: string,

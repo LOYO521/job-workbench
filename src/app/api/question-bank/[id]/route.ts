@@ -10,6 +10,7 @@ const patchSchema = z.object({
   tags: z.string().optional(),
   source: z.string().optional(),
   starred: z.boolean().optional(),
+  projectId: z.string().trim().nullable().optional(),
 });
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -24,13 +25,21 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (!parsed.success) {
     return Response.json({ error: "请求参数无效。" }, { status: 400 });
   }
+  const { category, projectId, ...rest } = parsed.data;
+  const nextProjectId = projectId === undefined ? undefined : projectId?.trim() || null;
+  if (nextProjectId) {
+    const project = await prisma.project.findUnique({ where: { id: nextProjectId }, select: { id: true } });
+    if (!project) return Response.json({ error: "关联的项目不存在。" }, { status: 400 });
+  }
   try {
-    const { category, ...rest } = parsed.data;
-    const data = {
-      ...rest,
-      ...(category !== undefined ? { category: normalizeQuestionCategory(category, "general") } : {}),
-    };
-    const item = await prisma.questionBankItem.update({ where: { id }, data });
+    const item = await prisma.questionBankItem.update({
+      where: { id },
+      data: {
+        ...rest,
+        ...(category !== undefined ? { category: normalizeQuestionCategory(category, "general") } : {}),
+        ...(nextProjectId !== undefined ? { projectId: nextProjectId } : {}),
+      },
+    });
     return Response.json({ item });
   } catch {
     return Response.json({ error: "题目不存在。" }, { status: 404 });

@@ -9,10 +9,13 @@ datasource db {
 
 enum ApplicationStatus {
   APPLIED
+  RESUME_PASSED
   ASSESSMENT
   INTERVIEW
   OFFER
-  REJECTED
+  RESUME_REJECTED
+  ASSESSMENT_REJECTED
+  INTERVIEW_REJECTED
   ARCHIVED
 }
 
@@ -186,7 +189,12 @@ model QuestionBankItem {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  /// 来源项目（由项目信息库生成或手动关联）
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
   @@index([category])
+  @@index([projectId])
   @@index([updatedAt])
 }
 
@@ -239,10 +247,14 @@ model Project {
   keywords    String   @default("")
   link        String   @default("")
   sourceDoc   String   @default("")
+  /// 由项目资料提炼生成的可用文档（Markdown）
+  document          String    @default("")
+  documentUpdatedAt DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   attachments ProjectAttachment[]
+  questions   QuestionBankItem[]
 
   @@index([updatedAt])
 }

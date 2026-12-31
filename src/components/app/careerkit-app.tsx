@@ -58,7 +58,7 @@ import {
   parsePipelineStage,
   statusMeta,
 } from "@/components/pipeline/pipeline-workspace";
-import type { ApplicationView, InitialData, JobView, ResumeVersionView } from "@/components/app/types";
+import type { ApplicationView, InitialData, JobView, QuestionBankItemView, ResumeVersionView } from "@/components/app/types";
 import {
   attachGeneralResumeOptimizationState,
   readGeneralResumeOptimizationStages,
@@ -1217,6 +1217,8 @@ export function CareerKitApp({
               items={questionBankItems}
               onItemsChange={setQuestionBankItems}
               onStatus={setToast}
+              projects={projects}
+              onOpenProjects={() => navigateTo("projects")}
             />
           )}
           {active === "socialjobs" && (
@@ -1231,6 +1233,18 @@ export function CareerKitApp({
               items={projects}
               onItemsChange={setProjects}
               onStatus={setToast}
+              questionItems={questionBankItems}
+              onQuestionItemsCreated={(created: QuestionBankItemView[]) =>
+                setQuestionBankItems((items) => [...created, ...items])
+              }
+              onOpenQuestionBank={() => navigateTo("qbank")}
+              resumeVersions={versions}
+              onResumeVersionUpdated={(version) =>
+                setVersions((items) =>
+                  items.map((item) => (item.id === version.id ? { ...item, ...version } : item)),
+                )
+              }
+              onOpenResumeVersion={(versionId) => openResumeEditorFromMatch(versionId)}
             />
           )}
           {active === "library" && (

@@ -36,7 +36,7 @@
 - 结构化简历编辑、模板/主题切换与 PDF / PNG / DOCX 导出
 - AI 简历诊断与优化、JD 匹配定制、求职信与平台招呼语生成
 - 面试准备资料生成、四类模拟面试与 AI 复盘
-- 面试题库管理（按 Docker / K8s / Linux 等领域分组分类、侧栏筛选、搜索、编辑、收藏、批量导入、上传 PDF/Word/TXT/MD/JSON 自动识别题目）
+- 面试题库管理（按 Docker / K8s / Linux 等领域分组分类、侧栏筛选、搜索、编辑、收藏、上传 PDF/Word/TXT/MD/JSON 自动识别并预览题目后再导入）
 - 项目经历信息库（技术栈标签、角色、亮点、关键数据、附件上传与预览下载）
 - 社招信息库（用工性质、甲方、投递状态、薪资、联系人、匹配度）
 - 校招信息库（内置 JSON 数据快照 + 自定义数据校验脚本）
@@ -108,7 +108,7 @@ src/lib/                领域逻辑、数据访问、AI 能力、导出与解�
   career-library.ts     资料库聚合模型
   resume-*.ts           简历内容/适配/主题/导出/解析/命名/版本
   interview*.ts         模拟面试与面试准备资料
-  project.ts / social-job.ts / campus.ts / job-analysis.ts / pipeline.ts / dashboard.ts ...
+  project.ts / project-document.ts / project-questions.ts / project-link.ts / project-document-export.ts / social-job.ts / campus.ts / job-analysis.ts / pipeline.ts / dashboard.ts ...
 src/proxy.ts            请求边界中间件（桌面会话校验、跨站写请求拦截）
 src/stores/             简历编辑器状态（resume-store、editor-store）
 src/types/              共享类型声明
@@ -195,7 +195,7 @@ third-party/            第三方许可证（JadeAI）
 - 简历内容保存在 `ResumeVersion.content`（JSON），分区类型见 `src/lib/constants.ts` 的 `SECTION_TYPES`（个人信息、教育、工作、实习、项目、证书、自我评价、摘要、技能、语言、GitHub、二维码、自定义等），模板见 `TEMPLATES`。
 - `src/lib/resume-content.ts` 提供内容校验与归一化；`resume-adapter.ts` 负责不同形态简历数据的适配；`resume-theme.ts` 归一化主题（颜色、字体、字号、行距、页边距、分区间距、头像样式、标志大小），非法值自动回退默认。
 - 版本管理：`resume-versioning.ts` 与 `repository.ts` 的 `createResumeVersion` 支持从原简历复制生成独立版本；优化版本需同时携带 `sourceResumeId`、`baseResume` 与 `optimizationMeta`（`/api/resume-versions` 中有强校验）；`DELETE /api/resume-versions?scope=optimized` 用于清理优化版本。
-- 导入解析：`resume-file-parsers.ts` 提取 PDF 文本、Word 文本并归一化；扫描版 PDF 可通过视觉模型导入（`/api/ai/resume-import`）。
+- 导入解析：`resume-file-parsers.ts` 提取 PDF 文本、Word 文本并归一化；扫描版 PDF 可通过视觉模型导入（`/api/ai/resume-import`）。`src/lib/ocr.ts` 封装 tesseract.js 本地 OCR（chi_sim + eng，单例 worker 串行识别，语言包首次使用时下载到上传目录同级的 `ocr/` 并缓存），供题库导入离线识别扫描版 PDF。
 - 导出：
   - 简历：PDF（jspdf/打印）、PNG（modern-screenshot）、可编辑 DOCX；版式与 DOCX 样式分别由 `resume-export-layout.ts`、`resume-inline-layout.ts`、`resume-docx-style.ts` 控制；
   - 面试准备资料：Word（docx）与适合打印的 PDF（`interview-preparation-export.ts`，打印使用独立 HTML 而不是弹窗依赖）；
@@ -212,7 +212,8 @@ Job    1 ─── 1 Application（jobId 唯一）
 Job    1 ─── N InterviewSession / InterviewPreparation（可空）
 ResumeVersion 1 ─── N Application / InterviewSession / InterviewPreparation
 Settings（单例 id = "singleton"）
-AgentThread / TrashSnapshot / QuestionBankItem / SocialJob / Project（各自独立）
+AgentThread / TrashSnapshot / SocialJob（各自独立）
+QuestionBankItem N ─── 1 Project（可空，projectId 关联项目）
 ```
 
 ### 6.2 模型说明
@@ -228,11 +229,11 @@ AgentThread / TrashSnapshot / QuestionBankItem / SocialJob / Project（各自独
 | `Settings` | 全局设置单例 | `aiProvider`、`aiModel`、`aiBaseUrl`、`aiApiKey`(密文)、`aiEnabled`、`aiTemperature`、`aiLastTestedAt`、`aiLastTestStatus`、`sampleDataCleared` | 否 |
 | `AgentThread` | Agent 会话 | `title`、`messages`(JSON 字符串)、`summary` | 是 |
 | `TrashSnapshot` | 回收站快照 | `kind`(`job-analysis` / `questions` / `feedback`)、`recordId`、`name`、`content`(JSON) | 否（随永久删除清理） |
-| `QuestionBankItem` | 面试题库条目 | `question`、`answer`、`category`、`tags`、`source`、`starred` | 否（硬删除） |
+| `QuestionBankItem` | 面试题库条目 | `question`、`answer`、`category`、`tags`、`source`、`starred`、`projectId`（可空，关联 Project） | 否（硬删除） |
 | `SocialJob` | 社招岗位记录 | `company`、`nature`、`client`、`title`、`jd`、`status`、`appliedAt`、`interviewAt`、`salary`、`contact`、`contactInfo`、`channel`、`notes`、`matchScore`(0-100) | 否（硬删除） |
-| `Project` | 项目经历信息 | `name`、`company`、`summary`、`role`、`period`、`techStack`、`description`、`highlights`、`metrics`、`keywords`、`link`、`sourceDoc` | 否（硬删除） |
+| `Project` | 项目经历信息 | `name`、`company`、`summary`、`role`、`period`、`techStack`、`description`、`highlights`、`metrics`、`keywords`、`link`、`sourceDoc`、`document`（提炼后的项目档案 Markdown）、`documentUpdatedAt` | 否（硬删除） |
 
-`ApplicationStatus` 枚举：`APPLIED`、`ASSESSMENT`、`INTERVIEW`、`OFFER`、`REJECTED`、`ARCHIVED`。面试轮次（`interviewRound`）取值：`""`、`FIRST`、`SECOND`、`THIRD`、`HR`。
+`ApplicationStatus` 枚举（分阶段投递状态）：`APPLIED`（已投递）、`RESUME_PASSED`（简历通过，进入面试）、`ASSESSMENT`（笔试 / 测评）、`INTERVIEW`（面试中）、`OFFER`、`RESUME_REJECTED`（简历未通过，未进入面试）、`ASSESSMENT_REJECTED`（笔试 / 测评未通过）、`INTERVIEW_REJECTED`（面试未通过）、`ARCHIVED`（归档）。面试轮次（`interviewRound`）取值：`""`、`FIRST`、`SECOND`、`THIRD`、`HR`。
 
 ### 6.3 迁移记录
 
@@ -251,6 +252,8 @@ AgentThread / TrashSnapshot / QuestionBankItem / SocialJob / Project（各自独
 11. `20261230120000_add_social_job_and_project`
 12. `20261230130000_add_project_company`
 13. `20261230140000_add_project_attachments`
+14. `20261231005154_project_document_and_question_link`（`Project.document` / `documentUpdatedAt`、`QuestionBankItem.projectId`）
+15. `20261231120000_application_staged_status`（投递状态分阶段化：旧 `REJECTED` 数据迁移为 `RESUME_REJECTED`）
 
 `scripts/migrate.mjs` 在 `predev`、`prestart` 中自动执行 `prisma migrate deploy`，并兼容极早期库结构（把旧 `Resume.content` 迁移为 `ResumeVersion`，将重复的 `READY` 投递归档）。桌面端在迁移前会对比本地迁移历史：数据库属于更新版本时拒绝降级，需要升级时先用 `VACUUM INTO` 备份数据库与 `settings.key`。
 
@@ -262,17 +265,17 @@ AgentThread / TrashSnapshot / QuestionBankItem / SocialJob / Project（各自独
 | 简历编辑器 | `/resume`、`/resume/edit` | `components/resume/*`、`components/editor/*`、`components/preview/*`、`stores/resume-store.ts` | 简历库与编辑器两种模式；模板、主题、分区布局、AI 诊断/优化、上传导入、导出 PDF/PNG/DOCX、保存状态与离开拦截 |
 | JD 匹配优化 | `/match` | `components/match/match-view.tsx`、`lib/ai-service.ts`、`lib/job-analysis.ts` | 粘贴完整 JD，选择优化方向后生成独立定制版本并保存岗位分析；不覆盖原简历 |
 | 面试助手 | `/interview` | `components/interview/*`、`lib/interview.ts`、`lib/interview-service.ts`、`lib/interview-preparation.ts` | 准备资料（概览、能力画像、证据矩阵、知识点、深挖、针对性问题、计划）与模拟面试（综合 8 题 / 项目 6 题 / 行为 6 题 / HR 6 题）；逐题作答、语音输入、AI 复盘与再生成、导出 Word/PDF |
-| 面试题库 | `/qbank` | `components/qbank/question-bank-view.tsx`、`src/lib/question-categories.ts`、`src/lib/question-upload.ts`、`src/lib/ai/question-import.ts`、`/api/question-bank*` | 预置 7 组 26 个分类（容器与云原生 / 系统与网络 / 数据库与缓存 / 中间件与消息队列 / 编程语言与前端 / 架构与算法 / 面试综合，含 Docker、Kubernetes、Linux、MySQL、Redis、Kafka 等）并支持自定义分类；左侧分组侧栏筛选与计数、关键词搜索、仅看收藏、展开查看答案、新建/编辑/收藏/删除；分类选择器与导入归一化（别名如 k8s→kubernetes）；支持批量粘贴导入（以空行分块，首行为题目，可用 `分类:`、`标签:`、`来源:` 行指定元数据；单次最多 2000 条）；支持上传本地文件（PDF/DOC/DOCX/TXT/MD/JSON）自动识别为多道题目并填入批量导入框供核对，未配置模型时按 Q/A 标记、Markdown 标题、编号分块与标签行做本地提取 |
-| 项目信息库 | `/projects` | `components/projects/project-view.tsx`、`src/lib/project.ts`、`src/lib/project-upload.ts`、`src/lib/project-attachments.ts`、`src/lib/project-attachment-storage.ts`、`src/lib/ai/project-import.ts`、`/api/projects*` | 记录项目名称、所属公司（可绑定公司）、角色（负责/参与/主导）、起止时间、技术栈（逗号/顿号分隔并作为筛选项）、描述、亮点、量化数据、关键词、链接、原始文档；支持搜索与展开；支持上传本地文件（PDF/DOC/DOCX/TXT/MD/JSON）自动整理为草稿，未配置模型时按 `公司：`、`时间：`、`技术：` 等标签行做本地提取；支持项目附件（PDF/Word/Excel/PPT/TXT/MD/JSON/CSV/图片/ZIP，单个 ≤20 MB，最多 20 个）：草稿阶段暂存待上传附件、随项目保存上传，展开后可预览（图片/PDF/文本）、下载与删除，上传解析的源文件也会作为附件保留 |
+| 面试题库 | `/qbank` | `components/qbank/question-bank-view.tsx`、`src/lib/question-categories.ts`、`src/lib/question-upload.ts`、`src/lib/question-answer.ts`、`src/lib/ai/question-import.ts`、`/api/question-bank*` | 预置 7 组 26 个分类（容器与云原生 / 系统与网络 / 数据库与缓存 / 中间件与消息队列 / 编程语言与前端 / 架构与算法 / 面试综合，含 Docker、Kubernetes、Linux、MySQL、Redis、Kafka 等）并支持自定义分类；顶部统计卡（题目总数 / 覆盖分类 / 重点收藏）、按领域分组的图标化分类看板（彩色分类标签 + 计数，点击筛选）、关键词搜索、仅看重点、卡片式题目列表（分类色块图标、标签、来源）、展开查看答案；答案自动图示化（编号步骤→时间线，`A → B → C`→流程图，`- ` 要点→要点列表，` ``` `→代码块，`**加粗**` 与行内代码），详情见 `src/components/qbank/question-answer-view.tsx` 与 `question-visuals.tsx`；支持上传本地文件（PDF/DOC/DOCX/TXT/MD/JSON）自动识别为多道题目，以结构化预览列表逐条编辑/移除后一次性导入（`POST /api/question-bank` 仍支持 `{items:[...]}` 批量写入并可选 `projectId`，单次最多 2000 条）；关联项目的题目在卡片上显示项目标记，搜索可按项目名匹配，展开后可一键跳转到项目信息库；PDF 提取不要求每页都有文本层（含封面页/图页仍可读取），无文本层的扫描版 PDF 会渲染页面交给视觉模型识别，未配置或识别失败时回退 tesseract.js 本地 OCR（中英文，语言包首次使用时下载并缓存到上传目录同级的 `ocr/`）提取文字再整理；DOCX 在 word-extractor 失败时回退解析 `word/document.xml`；TXT/MD 自动识别 UTF-16/GB18030 编码；未配置模型时按 Q/A 标记、Markdown 标题、编号分块与标签行做本地提取，模型整理失败或无 Key 时自动回退 |
+| 项目信息库 | `/projects` | `components/projects/project-view.tsx`、`src/lib/project.ts`、`src/lib/project-upload.ts`、`src/lib/project-attachments.ts`、`src/lib/project-attachment-storage.ts`、`src/lib/ai/project-import.ts`、`/api/projects*` | 记录项目名称、所属公司（可绑定公司）、角色（负责/参与/主导）、起止时间、技术栈（逗号/顿号分隔并作为筛选项）、描述、亮点、量化数据、关键词、链接、原始文档；支持搜索与展开；支持上传本地文件（PDF/DOC/DOCX/TXT/MD/JSON）自动整理为草稿，未配置模型时按 `公司：`、`时间：`、`技术：` 等标签行做本地提取；支持项目附件（PDF/Word/Excel/PPT/TXT/MD/JSON/CSV/图片/ZIP，单个 ≤20 MB，最多 20 个）：草稿阶段暂存待上传附件、随项目保存上传，展开后可预览（图片/PDF/文本）、下载与删除，上传解析的源文件也会作为附件保留；**项目档案提炼**：展开项目点「提炼项目档案」调用 `POST /api/projects/[id]/document`，将原始资料整理为可复用的项目档案 Markdown（项目概览、核心内容提炼、职责与工作内容、亮点与难点、量化成果、简历项目表述、面试讲述稿、可能的面试追问），已配置模型时由模型归纳，无 Key 或失败时回退本地规则（`project-document.ts`）并保存到 `Project.document`；档案以阅读卡片展示，支持复制、下载 Markdown / Word（`project-document-export.ts`，Word 动态加载 `docx`）、手动编辑并保存（`PATCH /api/projects/[id]/document`）；**与题库联动**：提炼时会同时生成项目面试题草稿，也可单独点「生成面试题」（`POST /api/projects/[id]/questions`），草稿列表可勾选后批量导入题库并写入 `projectId`，展开区展示已关联的题目及参考答案，可跳转题库；**与简历联动**：「写入简历」面板列出简历版本，可把项目（优先使用档案中的「简历项目表述」要点，否则回退本地提炼）写入版本的同名项目（覆盖）或追加，并可直接打开该简历编辑；简历编辑器的项目分区也支持「从项目信息库导入」（同名更新、否则追加）；原始资料与附件折叠在「原始资料与附件」中 |
 | 求职资料库 | `/library` | `components/library/*`、`src/lib/career-library.ts` | 按岗位档案或资料类型聚合原始 JD、定制简历、面试准备、模拟问答与复盘；支持公司分组、搜索、排序、重命名、局部编辑、删除与重生成复盘 |
-| 投递岗位跟进 | `/pipeline` | `components/pipeline/pipeline-workspace.tsx`、`src/lib/pipeline.ts` | 看板与列表双视图，按公司/岗位搜索、按阶段和渠道筛选、按日期排序；卡片可绑定/解绑简历版本；展示阶段时间线；新增投递时若岗位已存在则复用 |
+| 投递岗位跟进 | `/pipeline` | `components/pipeline/pipeline-workspace.tsx`、`src/lib/pipeline.ts` | 看板与列表双视图，按公司/岗位搜索、按阶段和渠道筛选、按日期排序；卡片可绑定/解绑简历版本；展示阶段时间线；新增投递时若岗位已存在则复用；状态按阶段区分：进行中（已投递→简历通过→笔试 / 测评→面试中→Offer）与各阶段结果（简历未通过、笔试 / 测评未通过、面试未通过、归档），编辑弹窗下拉使用完整阶段文案（如「简历通过，进入面试」「简历未通过（未进入面试）」） |
 | 校招信息库 | `/campus` | `components/campus/campus-workspace.tsx`、`src/lib/campus.ts`、`data/campus/current.json` | 关键词与多项条件筛选、排序、分页与招聘详情；数据只读，不自动写入个人岗位或投递；支持自定义 JSON 清单（`npm run check:campus`） |
 | 社招信息库 | `/socialjobs` | `components/social-jobs/social-job-view.tsx`、`src/lib/social-job.ts`、`/api/social-jobs*` | 字段：公司、用工性质（自研/外包/甲方/外企）、甲方、岗位、JD、状态（待投递→已放弃 8 档）、投递/面试时间、薪资、联系人及信息、渠道、备注、匹配度；支持状态与性质筛选、搜索 |
 | 设置 | `/settings` | `components/settings/*`、`src/lib/ai/settings.ts` | 模型服务商、Base URL、模型、API Key、温度、连接测试；语言切换；一键清空示例数据；重置并恢复示例数据 |
 | 回收站 | `/trash` | `components/app/trash-view.tsx`、`src/lib/trash.ts` | 支持恢复/恢复全部/永久删除/清空；区分简历、投递记录、模拟面试、面试资料、Agent 对话及岗位资料/问答/复盘快照 |
 | 应用内 Agent | 右下角助手 | `components/agent/agent-assistant.tsx`、`src/lib/agent/*`、`/api/agent/*` | 会话列表、新建与删除、审批卡片、参数配置卡片、结果跳转；详细设计见 5.5 |
 
-此外，`.agents/skills/` 下提供四个独立 Agent Skill：`resume-improvement`、`prepare-job-interview`、`mock-interview-coach`、`job-application-writer`，可供仓库外的编码智能体直接读取执行。
+此外，`.agents/skills/` 下提供四个产品类独立 Agent Skill：`resume-improvement`、`prepare-job-interview`、`mock-interview-coach`、`job-application-writer`，可供仓库外的编码智能体直接读取执行；同时提供四个本地研发流程 Skill：`local-dev-workflow`（本地开发与迁移/环境约定）、`local-test-verify`（分层验证与证据要求）、`dual-remote-push`（提交与 Gitee/GitHub 双远端推送校验）、`operation-log`（操作记录规范）。所有开发、测试、提交与推送操作按记录规范沉淀到 `docs/operations/YYYY-MM-DD-<slug>.md`，确保操作有记录、可追溯（规范见 `docs/operations/README.md`）。
 
 ## 8. API 路由一览
 
@@ -301,13 +304,15 @@ AgentThread / TrashSnapshot / QuestionBankItem / SocialJob / Project（各自独
 | `/api/resume` | `POST` | 保存简历版本内容（`versionId` + `content`） |
 | `/api/resume-versions` | `POST` `DELETE` | 创建版本（可带优化元数据） / 删除全部优化版本（`?scope=optimized`） |
 | `/api/resume-versions/[id]` | `PATCH` `DELETE` | 更新版本名称等 / 移入回收站 |
-| `/api/question-bank` | `GET` `POST` | 预热 / 新建题目（单条或 `{items:[...]}` 批量） |
+| `/api/question-bank` | `GET` `POST` | 预热 / 新建题目（单条或 `{items:[...]}` 批量，可带 `projectId` 关联项目，项目不存在时返回 400） |
 | `/api/question-bank/list` | `GET` | 题库列表（按更新时间倒序） |
-| `/api/question-bank/import` | `POST` | 上传题库文件（FormData `file`，≤10 MB）识别为多道题目：JSON 数组/`{items:[...]}`/单对象直接读取，文本/PDF/Word 提取正文后由模型拆分问答，失败或无 Key 时回退本地规则解析（Q/A 标记、Markdown 标题、编号分块、分类/标签/来源行） |
-| `/api/question-bank/[id]` | `PATCH` `DELETE` | 更新题目或收藏 / 删除（硬删除） |
+| `/api/question-bank/import` | `POST` | 上传题库文件（FormData `file`，≤10 MB）识别为多道题目：JSON 数组/`{items:[...]}`/单对象直接读取；TXT/MD 按 BOM/GB18030 解码；PDF 提取全部可读文本（不要求每页有文本层），无文本层时渲染页面图像：已配置视觉模型则先由模型识别并校验图片确实被模型读取，未配置或失败时回退 tesseract.js 本地 OCR（chi_sim + eng）识别文字后再整理；Word 读取失败时回退解压 DOCX 读取正文；文本由模型拆分问答，失败或无 Key 时回退本地规则解析（Q/A 标记、Markdown 标题、编号分块、分类/标签/来源行） |
+| `/api/question-bank/[id]` | `PATCH` `DELETE` | 更新题目、收藏或调整关联项目 `projectId`（校验项目存在） / 删除（硬删除） |
 | `/api/projects`、`/api/projects/list` | `GET` `POST`、`GET` | 预热 / 新建项目；项目列表 |
 | `/api/projects/import` | `POST` | 上传项目资料文件（FormData `file`，≤10 MB）解析为项目草稿：JSON 直接按 Schema 读取，文本/PDF/Word 提取正文后由模型归纳，失败或无 Key 时回退本地规则提取 |
 | `/api/projects/[id]` | `PATCH` `DELETE` | 更新 / 删除（硬删除，同时清理附件记录与磁盘文件） |
+| `/api/projects/[id]/document` | `POST` `PATCH` | 提炼项目档案（AI 归纳，失败或无 Key 回退本地规则）并保存到项目，同时返回面试题草稿、提炼结果与来源 / 保存用户手动编辑后的档案 Markdown |
+| `/api/projects/[id]/questions` | `POST` | 基于项目资料生成项目面试题草稿（可选 `{limit}`，不直接入库） |
 | `/api/projects/[id]/attachments` | `POST` | 上传项目附件（FormData `file`，≤20 MB，每项目最多 20 个），保存到上传目录并写入记录 |
 | `/api/projects/[id]/attachments/[attachmentId]` | `GET` `DELETE` | 下载附件（`?inline=1` 且为可预览类型时内联展示）/ 删除附件记录与文件 |
 | `/api/social-jobs`、`/api/social-jobs/list` | `GET` `POST`、`GET` | 预热 / 新建社招记录；社招列表 |
@@ -404,7 +409,7 @@ npm run dev                              # predev 自动迁移并初始化示例
 
 ### 12.4 测试与代码约定
 
-- 测试与被测模块同目录（`*.test.ts(x)`），共 79 个测试文件，覆盖数据访问、回收站、资料库、管线、校招数据、AI 任务校验、Agent 工具与上下文、简历适配/导出/解析、项目文件导入、导航与首次引导、组件渲染等。
+- 测试与被测模块同目录（`*.test.ts(x)`），共 92 个测试文件，覆盖数据访问、回收站、资料库、管线、校招数据、AI 任务校验、Agent 工具与上下文、简历适配/导出/解析、项目文件导入、项目档案提炼/出题/联动与导出、导航与首次引导、组件渲染等。
 - 新增业务接口应保持：Zod 入参校验、可读错误文案、明确的 HTTP 状态码（400 参数、404 不存在、409 冲突、422 上下文超限、503 未配置 AI）。
 - 客户端请求优先复用 `src/lib/api-request.ts` 的约定，涉及删除等破坏性操作需二次确认。
 
@@ -440,7 +445,7 @@ npm run dev                              # predev 自动迁移并初始化示例
 - **操作确认**：Agent 写操作、删除岗位、永久删除/清空回收站、清空示例数据、重置数据均需显式确认。
 - **数据可恢复**：五类业务表软删除进入回收站，清空示例数据时对被清理的岗位资料、问答与复盘保存快照，可逐项或全部恢复；恢复检测冲突避免覆盖新修改。
 - **模型调用边界**：只发送必要内容；Agent 读取简历时脱敏联系方式；列表检索截断长文本；不自动访问外部招聘站点。
-- **不应提交的文件**：`prisma/dev.db`、`.env.local`、`data/campus/custom`、`tmp/`、`outputs/`、`src-tauri/backend`（打包产物）、`prisma/uploads/` 与 `uploads/`（项目附件文件）。
+- **不应提交的文件**：`prisma/dev.db`、`.env.local`、`data/campus/custom`、`tmp/`、`outputs/`、`src-tauri/backend`（打包产物）、`prisma/uploads/` 与 `uploads/`（项目附件文件）、`prisma/ocr/` 与 `ocr/`（OCR 语言包缓存）。
 
 ## 15. 测试体系
 
@@ -448,7 +453,8 @@ npm run dev                              # predev 自动迁移并初始化示例
 - 覆盖重点：
   - 数据与领域：`repository.*.test.ts`、`trash.test.ts`、`career-library.test.ts`、`pipeline.test.ts`、`dashboard.test.ts`、`campus.test.ts`、`interview*.test.ts`、`resume-*.test.ts`、`application.test.ts`、`social-job` 相关逻辑等；
   - AI 与 Agent：`ai-service.test.ts`、`src/lib/ai/*.test.ts`、`src/lib/agent/*.test.ts`、`ai-route-prewarm.test.ts`；
-  - 题库分类与项目附件：`question-categories.test.ts`、`project-attachments.test.ts`；
+  - 题库分类与项目附件：`question-categories.test.ts`、`question-answer.test.ts`、`project-attachments.test.ts`；
+  - 项目档案与联动：`project-document.test.ts`、`project-questions.test.ts`、`project-link.test.ts`、`project-document-export.test.ts`、`src/lib/ai/project-document.test.ts`、`src/lib/ai/project-questions.test.ts`；
   - UI 与工具：`match-view.test.ts`、`resume-preview.test.tsx`、`api-request.test.ts`、`navigation.test.ts`、`first-use-tour.test.ts`、`speech-input.test.ts` 等。
 - 桌面相关：`npm run desktop:check` 使用 `node --test` 校验 `scripts/desktop-runtime.check.mjs`；`desktop:smoke` 做打包后端烟测。
 - 建议在提交前执行 `npm test` 与 `npm run lint`；数据库或导出逻辑变更时同步补充对应测试。
@@ -457,9 +463,13 @@ npm run dev                              # predev 自动迁移并初始化示例
 
 最新提交 `a8c3bb1`（`feat: 面试题库、项目信息库、投递简历绑定与 Agent 上下文修复`）在 v0.5.0 基础上新增：
 
-- **面试题库**：`QuestionBankItem` 模型、迁移、`/api/question-bank*` 接口与 `/qbank` 视图（支持单条/批量导入、分类、收藏与搜索；未内置种子数据，由用户自行录入或粘贴导入）。
+- **面试题库**：`QuestionBankItem` 模型、迁移、`/api/question-bank*` 接口与 `/qbank` 视图（支持单条新增与上传文件后预览再批量导入、分类、收藏与搜索；未内置种子数据，由用户自行录入或上传导入）。
 - **项目信息库**：`Project` 模型（含 `company` 字段，可绑定所属公司）、`/api/projects*` 接口与 `/projects` 视图。
-- **项目附件与题库分类（未提交改动）**：新增 `ProjectAttachment` 模型与迁移 `20261230140000_add_project_attachments`，`/api/projects/[id]/attachments*` 上传/下载/删除接口与 `/projects` 附件管理；面试题库改为 7 组 26 个预置分类 + 自定义分类，新增 `question-categories.ts` 统一归一化与自动识别，支持编辑题目与分组侧栏筛选。
+- **项目档案提炼与项目-题库-简历联动**：`Project` 新增 `document` / `documentUpdatedAt`，`QuestionBankItem` 新增 `projectId`（迁移 `20261231005154_project_document_and_question_link`）；新增 `src/lib/project-document.ts`（清洗、大纲/技术/职责/亮点/简历表述/面试稿/追问提炼与 Markdown 渲染）、`project-questions.ts`（本地规则生成项目面试题）、`project-link.ts`（项目→简历条目/编辑器条目与合并）、`project-document-export.ts`（Markdown/Word 导出与复制）、AI 模块 `src/lib/ai/project-document.ts` 与 `project-questions.ts`（AI 归纳 + 本地回退）；新增 `POST/PATCH /api/projects/[id]/document`、`POST /api/projects/[id]/questions`，题库创建/更新支持 `projectId`；项目信息库 UI 支持提炼/重新提炼档案、展示与复制/下载/编辑保存、生成题目草稿并勾选导入题库、写入简历版本、查看关联题目；题库卡片显示项目标记并可跳转项目信息库；简历编辑器项目分区支持「从项目信息库导入」。
+- **题库展示改版**：顶部统计卡 + 按领域分组的图标化分类看板（彩色分类标签与计数，取代原先左侧长列表）+ 卡片式题目列表与空状态引导，展开区改为「灰底内嵌白卡片」的阅读容器；新增 `src/lib/question-answer.ts`（答案解析，12 项单测）与 `question-answer-view.tsx`（Markdown 标题按文档内层级渲染为色条小节标题/浅底胶囊小节标题，`A → B → C` 流程图、编号步骤时间线、要点列表、表格、引用、代码块，行内 `**加粗**`/`` `代码` ``/链接，`---` 分隔线忽略）及 `question-visuals.tsx`（各组图标与配色）。
+- **题库上传与扫描件 OCR**：新增 `src/lib/ocr.ts`（tesseract.js，chi_sim + eng 本地识别，语言包缓存到数据目录 `ocr/`）；PDF 取消逐页文本要求、DOCX 解析兜底、TXT/MD 编码识别；上传对话框去掉批量粘贴框，改为结构化预览后逐条编辑/移除再导入（`formatQuestionBulkText` 已删除）。
+- **项目附件与题库分类**：新增 `ProjectAttachment` 模型与迁移 `20261230140000_add_project_attachments`，`/api/projects/[id]/attachments*` 上传/下载/删除接口与 `/projects` 附件管理；面试题库改为 7 组 26 个预置分类 + 自定义分类，新增 `question-categories.ts` 统一归一化与自动识别，支持编辑题目与分组侧栏筛选。
+- **投递状态分阶段**：`ApplicationStatus` 由 `APPLIED / ASSESSMENT / INTERVIEW / OFFER / REJECTED / ARCHIVED` 扩展为 9 个分阶段状态（新增 `RESUME_PASSED`、`RESUME_REJECTED`、`ASSESSMENT_REJECTED`、`INTERVIEW_REJECTED`，移除通用 `REJECTED` 并由迁移 `20261231120000_application_staged_status` 将旧数据映射为 `RESUME_REJECTED`）；`pipeline.ts` 阶段时间线、阶段分布与看板调整为 5 步主流程 + 按阶段拒绝的展示，编辑投递弹窗新增 `pipeline.stageOption` 完整阶段文案（含「简历通过，进入面试」「简历未通过（未进入面试）」「笔试 / 测评未通过」「面试未通过」），同步更新控制中心、资料库、Agent 审批卡片与中英文文案。
 - **投递跟进**：编辑表单支持绑定/解绑简历版本（`resumeVersionId`）。
 - **Agent**：上下文预算由 12K 提升到 24K，管线检索 JD 摘要缩短（精确读取单条时才返回完整 JD），修复上下文超限报错。
 - **导航精简**：校招信息库与社招信息库入口从侧边栏移除（路由与 API 保留）。
@@ -475,7 +485,7 @@ npm run dev                              # predev 自动迁移并初始化示例
 - 面试题库、项目信息库、社招信息库为硬删除，不进入回收站；Agent 工具集尚未覆盖这三类数据，也无法编辑它们。
 - 应用内 Agent 无跨会话长期记忆与历史摘要，长对话早期条件会随预算裁剪；上下文超限时需缩短输入或分批提问。
 - Web/Docker 形态没有登录鉴权，定位为个人本机或内网使用；对外暴露需自行加反向代理鉴权。
-- 简历与面试资料导出效果依赖本机字体与浏览器打印环境；扫描版简历导入依赖支持视觉输入的模型。
+- 简历与面试资料导出效果依赖本机字体与浏览器打印环境；扫描版简历导入依赖支持视觉输入的模型；扫描版题库 PDF 默认用本地 OCR（首次需联网下载语言包，版式复杂时准确率有限，配置视觉模型可提高效果）。
 - 在线预览与本地/Docker/桌面之间的数据互不同步。
 - 项目附件保存在本地 `uploads/` 目录，不会随数据库一起迁移；跨机器/容器迁移需一并复制该目录（或设置 `ZHITU_UPLOAD_DIR`）。
 
@@ -498,8 +508,8 @@ npm run dev                              # predev 自动迁移并初始化示例
 | 简历 | `src/lib/resume-*.ts`、`src/components/resume/*`、`src/components/editor/*`、`src/components/preview/*`、`src/stores/resume-store.ts` |
 | JD 匹配 | `src/components/match/*`、`src/lib/ai-service.ts`、`src/lib/job-analysis.ts` |
 | 面试 | `src/lib/interview*.ts`、`src/components/interview/*`、`src/lib/ai/interview-*.ts` |
-| 面试题库 | `src/components/qbank/question-bank-view.tsx`、`src/lib/question-categories.ts`、`src/lib/question-upload.ts`、`src/lib/ai/question-import.ts`、`src/app/api/question-bank/**`、`prisma/schema.prisma` 中的 `QuestionBankItem` |
-| 项目信息库 | `src/components/projects/project-view.tsx`、`src/lib/project.ts`、`src/lib/project-upload.ts`、`src/lib/project-attachments.ts`、`src/lib/project-attachment-storage.ts`、`src/lib/ai/project-import.ts`、`src/app/api/projects/**`、`prisma/schema.prisma` 中的 `Project` / `ProjectAttachment` |
+| 面试题库 | `src/components/qbank/question-bank-view.tsx`、`src/lib/question-categories.ts`、`src/lib/question-upload.ts`、`src/lib/ai/question-import.ts`、`src/lib/ocr.ts`、`src/app/api/question-bank/**`、`prisma/schema.prisma` 中的 `QuestionBankItem` |
+| 项目信息库 | `src/components/projects/project-view.tsx`、`src/lib/project.ts`、`src/lib/project-upload.ts`、`src/lib/project-attachments.ts`、`src/lib/project-attachment-storage.ts`、`src/lib/project-document.ts`、`src/lib/project-questions.ts`、`src/lib/project-link.ts`、`src/lib/project-document-export.ts`、`src/lib/ai/project-import.ts`、`src/lib/ai/project-document.ts`、`src/lib/ai/project-questions.ts`、`src/app/api/projects/**`、`prisma/schema.prisma` 中的 `Project` / `ProjectAttachment` |
 | 社招信息库 | `src/components/social-jobs/social-job-view.tsx`、`src/lib/social-job.ts`、`src/app/api/social-jobs/**` |
 | 资料库 | `src/lib/career-library.ts`、`src/components/library/*`、`src/app/library/[[...detail]]/page.tsx` |
 | 投递跟进 | `src/components/pipeline/*`、`src/app/api/applications/**`、`src/app/api/jobs/**` |

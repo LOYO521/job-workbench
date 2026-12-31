@@ -32,7 +32,7 @@ export const applicationChangeSchema = z.object({
   jobId: z.string().trim().min(1).optional(),
   company: z.string().trim().min(1).max(120).optional(),
   title: z.string().trim().min(1).max(120).optional(),
-  status: z.enum(["APPLIED", "ASSESSMENT", "INTERVIEW", "OFFER", "REJECTED", "ARCHIVED"]).optional(),
+  status: z.enum(["APPLIED", "RESUME_PASSED", "ASSESSMENT", "INTERVIEW", "OFFER", "RESUME_REJECTED", "ASSESSMENT_REJECTED", "INTERVIEW_REJECTED", "ARCHIVED"]).optional(),
   interviewRound: z.enum(["", "FIRST", "SECOND", "THIRD", "HR"]).optional(),
   stageDate: optionalDateSchema,
   nextFollowUpAt: optionalDateSchema,

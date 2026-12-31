@@ -2,28 +2,37 @@ import type { ApplicationStatus } from "./types";
 
 export const applicationStatusDateLabels: Record<ApplicationStatus, string> = {
   APPLIED: "投递日期",
+  RESUME_PASSED: "简历通过日期",
   ASSESSMENT: "笔试 / 测评日期",
   INTERVIEW: "面试日期",
   OFFER: "Offer 日期",
-  REJECTED: "拒绝日期",
+  RESUME_REJECTED: "简历未通过日期",
+  ASSESSMENT_REJECTED: "笔试 / 测评未通过日期",
+  INTERVIEW_REJECTED: "面试未通过日期",
   ARCHIVED: "归档日期",
 };
 
 export const visiblePipelineStatuses = [
   "APPLIED",
+  "RESUME_PASSED",
   "ASSESSMENT",
   "INTERVIEW",
   "OFFER",
-  "REJECTED",
+  "RESUME_REJECTED",
+  "ASSESSMENT_REJECTED",
+  "INTERVIEW_REJECTED",
   "ARCHIVED",
 ] as const satisfies ApplicationStatus[];
 
 export const pipelineStatusLabels: Record<(typeof visiblePipelineStatuses)[number], string> = {
   APPLIED: "已投递",
+  RESUME_PASSED: "简历通过",
   ASSESSMENT: "笔试 / 测评",
   INTERVIEW: "面试中",
   OFFER: "Offer",
-  REJECTED: "拒绝",
+  RESUME_REJECTED: "简历未通过",
+  ASSESSMENT_REJECTED: "笔试未通过",
+  INTERVIEW_REJECTED: "面试未通过",
   ARCHIVED: "归档",
 };
 
@@ -94,9 +103,36 @@ export type ApplicationTimelineItem = {
 };
 
 export const interviewPipelineStatuses = ["INTERVIEW"] as const satisfies ApplicationStatus[];
-export const activePipelineStatuses = ["APPLIED", "ASSESSMENT", ...interviewPipelineStatuses] as const satisfies ApplicationStatus[];
+export const rejectedPipelineStatuses = [
+  "RESUME_REJECTED",
+  "ASSESSMENT_REJECTED",
+  "INTERVIEW_REJECTED",
+] as const satisfies ApplicationStatus[];
+export const activePipelineStatuses = [
+  "APPLIED",
+  "RESUME_PASSED",
+  "ASSESSMENT",
+  ...interviewPipelineStatuses,
+] as const satisfies ApplicationStatus[];
 
-const applicationJourneyStatuses = ["APPLIED", "ASSESSMENT", "INTERVIEW", "OFFER"] as const satisfies ApplicationStatus[];
+const applicationJourneyStatuses = [
+  "APPLIED",
+  "RESUME_PASSED",
+  "ASSESSMENT",
+  "INTERVIEW",
+  "OFFER",
+] as const satisfies ApplicationStatus[];
+
+const closedApplicationJourneyPrefixes: Partial<Record<ApplicationStatus, readonly ApplicationStatus[]>> = {
+  RESUME_REJECTED: ["APPLIED"],
+  ASSESSMENT_REJECTED: ["APPLIED", "RESUME_PASSED", "ASSESSMENT"],
+  INTERVIEW_REJECTED: ["APPLIED", "RESUME_PASSED", "ASSESSMENT", "INTERVIEW"],
+  ARCHIVED: ["APPLIED", "RESUME_PASSED", "ASSESSMENT", "INTERVIEW"],
+};
+
+export function isRejectedPipelineStatus(status: ApplicationStatus) {
+  return rejectedPipelineStatuses.includes(status as (typeof rejectedPipelineStatuses)[number]);
+}
 
 export function chunkPipelineStatuses(size = 3): VisiblePipelineStatus[][] {
   const rows: VisiblePipelineStatus[][] = [];
@@ -179,9 +215,9 @@ export function normalizeApplicationSource(source?: string) {
 }
 
 export function buildApplicationTimeline(input: ApplicationTimelineInput): ApplicationTimelineItem[] {
-  const isTerminal = input.status === "REJECTED" || input.status === "ARCHIVED";
-  const statuses: ApplicationStatus[] = isTerminal
-    ? ["APPLIED", "ASSESSMENT", "INTERVIEW", input.status]
+  const closedPrefix = closedApplicationJourneyPrefixes[input.status];
+  const statuses: ApplicationStatus[] = closedPrefix
+    ? [...closedPrefix, input.status]
     : [...applicationJourneyStatuses];
   const currentIndex = applicationJourneyStatuses.indexOf(input.status as (typeof applicationJourneyStatuses)[number]);
 
@@ -194,8 +230,9 @@ export function buildApplicationTimeline(input: ApplicationTimelineInput): Appli
       status,
       index,
       currentIndex,
-      terminalStatus: isTerminal ? input.status : null,
+      terminalStatus: closedPrefix ? input.status : null,
       hasAppliedDate: Boolean(input.appliedAt),
+      isLastStep: index === statuses.length - 1,
     }),
   }));
 }
@@ -211,7 +248,7 @@ export function buildPipelineOverview(
     isVisiblePipelineStatus(application.status),
   );
   const jobById = new Map(input.jobs.map((job) => [job.id, job]));
-  const terminalStatuses = new Set<ApplicationStatus>(["OFFER", "REJECTED", "ARCHIVED"]);
+  const terminalStatuses = new Set<ApplicationStatus>(["OFFER", ...rejectedPipelineStatuses, "ARCHIVED"]);
   const total = visibleApplications.length;
 
   const statusCounts = visiblePipelineStatuses.map((status) => ({
@@ -229,7 +266,7 @@ export function buildPipelineOverview(
   const sourceCounts = Array.from(sourceCountMap.entries()).map(([source, count]) => ({ source, count }));
   const active = visibleApplications.filter((application) => isActivePipelineStatus(application.status)).length;
   const terminal = visibleApplications.filter((application) => terminalStatuses.has(application.status)).length;
-  const interviewReachedStatuses = new Set<ApplicationStatus>([...interviewPipelineStatuses, "OFFER"]);
+  const interviewReachedStatuses = new Set<ApplicationStatus>([...interviewPipelineStatuses, "OFFER", "INTERVIEW_REJECTED"]);
   const interviewCount = visibleApplications.filter((application) =>
     interviewReachedStatuses.has(application.status),
   ).length;
@@ -265,15 +302,22 @@ function getTimelineStepTone({
   currentIndex,
   terminalStatus,
   hasAppliedDate,
+  isLastStep,
 }: {
   status: ApplicationStatus;
   index: number;
   currentIndex: number;
   terminalStatus: ApplicationStatus | null;
   hasAppliedDate: boolean;
+  isLastStep: boolean;
 }): ApplicationTimelineItem["tone"] {
   if (terminalStatus && status === terminalStatus) return "terminal";
-  if (currentIndex === -1) return status === "APPLIED" && hasAppliedDate ? "done" : "future";
+  if (currentIndex === -1) {
+    if (terminalStatus && isRejectedPipelineStatus(terminalStatus) && !isLastStep) {
+      return status === "APPLIED" && !hasAppliedDate ? "future" : "done";
+    }
+    return status === "APPLIED" && hasAppliedDate ? "done" : "future";
+  }
   if (index < currentIndex) return "done";
   if (index === currentIndex) return status === "OFFER" ? "win" : "current";
   return "future";

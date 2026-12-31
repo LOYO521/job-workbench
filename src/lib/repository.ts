@@ -391,6 +391,7 @@ export async function getAppData(transaction?: Prisma.TransactionClient) {
       tags: item.tags,
       source: item.source,
       starred: item.starred,
+      projectId: item.projectId,
       createdAt: item.createdAt.toISOString(),
       updatedAt: item.updatedAt.toISOString(),
     })),
@@ -427,6 +428,8 @@ export async function getAppData(transaction?: Prisma.TransactionClient) {
       keywords: item.keywords,
       link: item.link,
       sourceDoc: item.sourceDoc,
+      document: item.document,
+      documentUpdatedAt: item.documentUpdatedAt ? item.documentUpdatedAt.toISOString() : null,
       attachments: item.attachments.map((attachment) => ({
         id: attachment.id,
         projectId: attachment.projectId,

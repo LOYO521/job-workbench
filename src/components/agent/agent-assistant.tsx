@@ -1118,12 +1118,16 @@ function ApplicationApproval({
     const input = part.input;
     const statusLabel = input.status ? {
       APPLIED: t("status.applied"),
+      RESUME_PASSED: t("status.resumePassed"),
       ASSESSMENT: t("status.assessment"),
       INTERVIEW: t("status.interview"),
       OFFER: t("status.offer"),
+      RESUME_REJECTED: t("status.resumeRejected"),
+      ASSESSMENT_REJECTED: t("status.assessmentRejected"),
+      INTERVIEW_REJECTED: t("status.interviewRejected"),
       REJECTED: t("status.rejected"),
       ARCHIVED: t("status.archived"),
-    }[input.status] : "-";
+    }[input.status as string] ?? t("status.rejected") : "-";
     const rows = [
       [t("approval.operation"), input.action === "create" ? t("approval.create") : t("approval.update")],
       [t("approval.target"), targetLabel || [input.company, input.title].filter(Boolean).join(" · ") || t("approval.selectedJob")],

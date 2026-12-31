@@ -50,6 +50,7 @@ export type QuestionBankItemView = {
   tags: string;
   source: string;
   starred: boolean;
+  projectId?: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -97,6 +98,8 @@ export type ProjectView = {
   keywords: string;
   link: string;
   sourceDoc: string;
+  document?: string;
+  documentUpdatedAt?: string | null;
   attachments: ProjectAttachmentView[];
   createdAt: string;
   updatedAt: string;

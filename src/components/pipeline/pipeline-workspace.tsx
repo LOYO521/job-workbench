@@ -35,6 +35,7 @@ import {
   Search,
   Trash2,
   Trophy,
+  UserCheck,
   X,
   XCircle,
 } from "lucide-react";
@@ -61,6 +62,7 @@ import {
   companySuggestions,
   defaultNextFollowUpDate,
   filterPipelineApplications,
+  isRejectedPipelineStatus,
   normalizeApplicationSource,
   visiblePipelineStatuses,
 } from "@/lib/pipeline";
@@ -74,10 +76,13 @@ export const statusMeta: Record<
   { label: string; icon: ComponentType<{ className?: string }>; className: string }
 > = {
   APPLIED: { label: "已投递", icon: FileCheck2, className: "text-primary" },
+  RESUME_PASSED: { label: "简历通过", icon: UserCheck, className: "text-teal-700" },
   ASSESSMENT: { label: "笔试 / 测评", icon: ListChecks, className: "text-amber-700" },
   INTERVIEW: { label: "面试中", icon: Mic, className: "text-blue-700" },
   OFFER: { label: "Offer", icon: Trophy, className: "text-emerald-700" },
-  REJECTED: { label: "拒绝", icon: XCircle, className: "text-red-700" },
+  RESUME_REJECTED: { label: "简历未通过", icon: XCircle, className: "text-rose-700" },
+  ASSESSMENT_REJECTED: { label: "笔试未通过", icon: XCircle, className: "text-rose-700" },
+  INTERVIEW_REJECTED: { label: "面试未通过", icon: XCircle, className: "text-red-700" },
   ARCHIVED: { label: "归档", icon: Archive, className: "text-zinc-500" },
 };
 
@@ -92,7 +97,17 @@ const pipelineStageOptions = pipelineStatuses.flatMap((status) => {
   ];
 });
 
-const pipelineChartColors = ["#15a56f", "#3cbd8b", "#70cfa8", "#a6e3c7", "#c9f0dd", "#e2f8ee"];
+const pipelineChartColors = [
+  "#15a56f",
+  "#3cbd8b",
+  "#70cfa8",
+  "#5b9bd5",
+  "#e3a600",
+  "#e58c8c",
+  "#d06a6a",
+  "#b84f4f",
+  "#b8c0bb",
+];
 
 const emptyFilters = { query: "", company: "", status: "", source: "", days: 0, followUp: "" };
 
@@ -285,10 +300,13 @@ function PipelineFilter({ label, value, onChange, children }: {
 
 const stagePillClass: Record<ApplicationStatus, string> = {
   APPLIED: "bg-sky-500/12 text-sky-800 dark:text-sky-300",
+  RESUME_PASSED: "bg-teal-500/12 text-teal-800 dark:text-teal-300",
   ASSESSMENT: "bg-amber-500/15 text-amber-900 dark:text-amber-200",
   INTERVIEW: "bg-violet-500/12 text-violet-800 dark:text-violet-300",
   OFFER: "bg-emerald-500/12 text-emerald-800 dark:text-emerald-300",
-  REJECTED: "bg-rose-500/12 text-rose-800 dark:text-rose-300",
+  RESUME_REJECTED: "bg-rose-500/12 text-rose-800 dark:text-rose-300",
+  ASSESSMENT_REJECTED: "bg-rose-500/12 text-rose-800 dark:text-rose-300",
+  INTERVIEW_REJECTED: "bg-rose-500/12 text-rose-800 dark:text-rose-300",
   ARCHIVED: "bg-surface-mid text-muted-foreground",
 };
 
@@ -1190,7 +1208,7 @@ function pipelineStageOptionLabel(value: string, t: PipelineT) {
   if (value === "INTERVIEW:SECOND") return interviewRoundLabel("SECOND", t);
   if (value === "INTERVIEW:THIRD") return interviewRoundLabel("THIRD", t);
   if (value === "INTERVIEW:HR") return interviewRoundLabel("HR", t);
-  return isPipelineStatus(value) ? pipelineStatusLabel(value, t) : value;
+  return t(`stageOption.${value}`);
 }
 
 function statusDateLabel(status: ApplicationStatus, t: PipelineT) {
@@ -1254,7 +1272,7 @@ function timelineMarkerClass(item: ApplicationTimelineItem) {
   if (item.tone === "win") return "border-[#e3a600] bg-[#f6c343] text-[#3a2a00] shadow-[0_0_0_3px_rgba(246,195,67,0.24)]";
   if (item.tone === "current") return "border-amber-300 bg-amber-50 text-amber-700 shadow-[0_0_0_3px_rgba(217,119,6,0.10)]";
   if (item.tone === "terminal") {
-    return item.status === "REJECTED"
+    return isRejectedPipelineStatus(item.status)
       ? "border-red-200 bg-red-50 text-red-700"
       : "border-zinc-300 bg-zinc-100 text-zinc-600";
   }
@@ -1265,7 +1283,7 @@ function timelineMarkerClass(item: ApplicationTimelineItem) {
 function timelineTextClass(item: ApplicationTimelineItem) {
   if (item.tone === "future") return "text-muted-foreground";
   if (item.tone === "win") return "text-[#b77900]";
-  if (item.tone === "terminal") return item.status === "REJECTED" ? "text-red-700" : "text-zinc-600";
+  if (item.tone === "terminal") return isRejectedPipelineStatus(item.status) ? "text-red-700" : "text-zinc-600";
   if (item.tone === "current") return "text-amber-700";
   return "text-emerald-700";
 }

@@ -261,7 +261,7 @@ export const sampleApplications: ApplicationRecord[] = [
   {
     id: "cmq1p2ksw0008ui8wf2yh55ri",
     jobId: "cmq1p2ksn0006ui8wbyrbxega",
-    status: "REJECTED",
+    status: "RESUME_REJECTED",
     resumeVersionId: null,
     appliedAt: "2026-09-01",
     stageDate: "2026-09-12",

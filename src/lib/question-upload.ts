@@ -60,26 +60,3 @@ export async function buildUploadedQuestionDrafts(file: File): Promise<UploadedQ
     message: result?.message,
   };
 }
-
-// Serialize parsed drafts into the bulk-import text format so users can review and edit before importing.
-export function formatQuestionBulkText(items: QuestionImportFields[]): string {
-  return items
-    .map((item) => {
-      const lines = [item.question.replace(/\s*\n+\s*/g, " ").trim()];
-      const answerLines = item.answer
-        .replace(/\r\n?/g, "\n")
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean);
-      lines.push(...answerLines);
-      const category = item.category.trim();
-      const tags = item.tags.trim();
-      const source = item.source.trim();
-      if (category) lines.push(`分类：${category}`);
-      if (tags) lines.push(`标签：${tags}`);
-      if (source) lines.push(`来源：${source}`);
-      return lines.join("\n");
-    })
-    .filter(Boolean)
-    .join("\n\n");
-}
